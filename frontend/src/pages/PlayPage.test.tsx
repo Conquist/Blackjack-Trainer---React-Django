@@ -38,7 +38,7 @@ describe('Pantalla Jugar (mesa)', () => {
     expect(rule('Barajas')).toBe('6')
     expect(rule('Banca con soft 17')).toBe('Se planta (S17)')
     expect(rule('Doblar tras dividir')).toBe('Sí (DAS)')
-    expect(rule('Rendición')).toBe('Tardía')
+    expect(rule('Rendición')).toBe('Temprana')
     expect(rule('Pago blackjack')).toBe('3:2')
     expect(rule('Penetración')).toBe('75%')
     expect(screen.getByText('Blackjack paga 3 a 2 · La banca se planta en todos los 17')).toBeInTheDocument()
@@ -233,7 +233,7 @@ describe('Pantalla Jugar (mesa)', () => {
     await user.selectOptions(screen.getByLabelText('Barajas'), '2')
     await user.selectOptions(screen.getByLabelText('Pago del blackjack'), '6:5')
     await user.selectOptions(screen.getByLabelText('La banca con soft 17'), 'Pide (H17)')
-    await user.click(screen.getByLabelText('Rendición tardía'))
+    await user.click(screen.getByLabelText('Rendición temprana'))
     await user.click(button('Guardar reglas'))
 
     await waitFor(() => expect(rule('Barajas')).toBe('2'))

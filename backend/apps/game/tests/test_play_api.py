@@ -280,6 +280,17 @@ class TestAcciones:
         assert BalanceTransaction.objects.filter(user=user, kind="bet").count() == 2
         assert Round.objects.get(pk=rid).hands.get().doubled is True
 
+    def test_doblar_contra_blackjack_no_cobra_el_doble(self, client, user, session_id):
+        # Con un 10 visible la banca mira al actuar (rendición temprana): solo se pierde lo apostado.
+        stack(session_id, ("6C", "5H"), ("KD", "AC"), then=["10H"])
+        rid = start(client, session_id, bet=25).json()["id"]
+        data = client.post(actions_url(rid), {"action": "double"}, format="json").json()
+        assert data["status"] == "settled"
+        assert data["hands"][0]["bet"] == "25.00"
+        assert data["net_result"] == "-25.00"
+        assert balance(user) == Decimal("975")
+        assert BalanceTransaction.objects.filter(user=user, kind="bet").count() == 1
+
     def test_doblar_sin_saldo(self, client, user, session_id):
         user.virtual_balance = Decimal("30")
         user.save()
@@ -310,7 +321,7 @@ class TestAcciones:
         stack(session_id, ("10S", "9H"), ("AS", "KC"))
         data = start(client, session_id, bet=20).json()
         assert data["phase"] == "insurance"
-        assert data["legal_actions"] == ["insurance", "no_insurance"]
+        assert data["legal_actions"] == ["insurance", "no_insurance", "surrender"]  # rendición temprana
         data = client.post(actions_url(data["id"]), {"action": "insurance"}, format="json").json()
         assert data["status"] == "settled"
         assert data["insurance_bet"] == "10.00"

@@ -60,12 +60,12 @@ class TestGameSession:
         assert session.insurance is True
         assert session.penetration == 0.75
 
-    def test_rendicion_desactivada_por_defecto_pero_configurable(self, session, user):
+    def test_rendicion_activada_por_defecto_pero_configurable(self, session, user):
         session.refresh_from_db()
-        assert session.surrender is False
-        other = GameSession.objects.create(user=user, surrender=True)
+        assert session.surrender is True
+        other = GameSession.objects.create(user=user, surrender=False)
         other.refresh_from_db()
-        assert other.surrender is True
+        assert other.surrender is False
 
     def test_estado_inicial(self, session):
         session.refresh_from_db()
