@@ -145,6 +145,7 @@ Desde `backend/` y con el venv activado (`source .venv/bin/activate`):
 2. **Crear las tablas en tu base de datos local** (`db.sqlite3`) y verlas en el admin:
    ```bash
    python manage.py migrate
+   python manage.py seed_academy     # carga las 15 lecciones de la academia
    python manage.py createsuperuser
    python manage.py runserver        # http://localhost:8000/admin/
    ```
@@ -172,7 +173,9 @@ Si cambias un modelo: `python manage.py makemigrations`, `python manage.py migra
 | POST | `/api/users/logout/` | Cierra la sesión (requiere sesión) |
 | GET | `/api/users/me/` | Usuario actual y saldo (401 sin sesión) |
 | GET | `/api/game/rules/` | Reglas de mesa por defecto |
-| GET | `/api/academy/` | Estado del pilar Aprender (provisional) |
+| GET | `/api/academy/` | Estado del pilar Aprender |
+| GET | `/api/academy/levels/` | Índice de la academia: niveles en orden con el resumen de sus lecciones (público) |
+| GET | `/api/academy/lessons/<slug>/` | Lección completa: párrafos, ilustración, test opcional, nivel y lecciones anterior y siguiente (público) |
 | GET | `/api/training/` | Estado del pilar Entrenar (provisional) |
 | GET | `/api/progress/` | Estado del pilar Progresar (provisional) |
 | — | `/admin/` | Administración de Django |
@@ -191,6 +194,7 @@ Los valores por defecto sirven para desarrollo local. Para cambiarlos:
 .venv/bin/pytest                 # tests (pytest + pytest-django), sin los de Docker
 .venv/bin/pytest -m docker       # integración con Docker (~1 min: build, healthcheck, persistencia)
 python manage.py export_schema   # regenera docs/schema.sql tras migrar
+python manage.py seed_academy    # carga o actualiza la academia (idempotente; Docker lo hace al arrancar)
 python manage.py makemigrations  # tras cambiar modelos
 
 # Frontend
