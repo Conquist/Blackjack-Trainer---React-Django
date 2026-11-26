@@ -1,4 +1,4 @@
-"""Contenido de la academia: 7 niveles y 28 lecciones.
+"""Contenido de la academia: 7 niveles y 29 lecciones.
 
 Lo carga `python manage.py seed_academy` (idempotente: crea, actualiza y retira lo que ya no esté
 aquí). Para cambiar una lección, edítala aquí y vuelve a ejecutar el comando.
