@@ -7,6 +7,7 @@ class TableRulesSerializer(serializers.Serializer):
     blackjack_payout = serializers.ChoiceField(choices=["3:2", "6:5"])
     double_after_split = serializers.BooleanField()
     surrender = serializers.BooleanField()
+    insurance = serializers.BooleanField()
     max_splits = serializers.IntegerField(min_value=0, max_value=4)
     penetration = serializers.FloatField(min_value=0.5, max_value=0.9)
     min_bet = serializers.IntegerField(min_value=1)
