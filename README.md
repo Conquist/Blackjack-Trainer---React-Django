@@ -61,9 +61,11 @@ Abre dos terminales.
 
 ### 1. Backend (puerto 8000)
 
+La primera vez, crea el entorno virtual con Python 3.13. Si usas conda, ejecuta antes `conda deactivate` (hasta que desaparezca `(base)` del prompt): con conda activo, `python` es el de conda y el venv queda mezclado, lo que provoca errores como `segmentation fault`.
+
 ```bash
 cd backend
-python -m venv .venv
+python3.13 -m venv .venv         # solo la primera vez; si .venv ya existe, sáltalo
 source .venv/bin/activate        # En Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 python manage.py migrate
