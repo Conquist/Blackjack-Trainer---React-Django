@@ -16,12 +16,14 @@ Los usuarios (con su saldo virtual) viven en `apps/users`.
 - **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v4 + React Router
 - **Backend:** Django 6 + Django REST Framework + django-cors-headers
 - **Base de datos:** SQLite
+- **Contenedores:** Docker + Docker Compose (gunicorn + whitenoise en el backend, nginx en el frontend)
 - **Control de versiones:** Git
 
 ## Estructura
 
 ```
 blackjack-trainer/
+├── docker-compose.yml        # Servicios backend y frontend + volumen de SQLite
 ├── docs/
 │   ├── maqueta/              # Referencia visual obligatoria (HTML y capturas)
 │   ├── db.md                 # Modelo de datos: diagrama ER y decisiones
@@ -35,12 +37,17 @@ blackjack-trainer/
 │   │   ├── training/         # Entrenar: sesiones e intentos
 │   │   └── progress/         # Progresar (sin modelos: calcula estadísticas)
 │   │   # cada app: models.py, migrations/, admin.py y tests/
-│   ├── tests/                # Tests globales (migraciones y schema.sql)
+│   ├── tests/                # Tests globales (migraciones, schema.sql, entrypoint)
+│   │   └── docker/           # Integración con Docker (pytest -m docker)
+│   ├── docker/entrypoint.sh  # Aplica migraciones y arranca el servidor
+│   ├── Dockerfile
 │   ├── conftest.py           # Fixtures comunes de pytest
 │   ├── manage.py
 │   ├── requirements.txt
 │   └── requirements-dev.txt  # + pytest y pytest-django
 └── frontend/                 # React + TS + Vite
+    ├── Dockerfile            # Build de Vite + nginx
+    ├── nginx.conf            # SPA + proxy de /api, /admin y /static al backend
     └── src/
         ├── api/              # Cliente HTTP y tipos de la API
         ├── components/
@@ -55,7 +62,36 @@ blackjack-trainer/
 - Python 3.13 (Django 6.1 requiere 3.12 o superior)
 - Node.js 20.19 o superior (recomendado 22)
 
-## Puesta en marcha
+## Puesta en marcha con Docker
+
+Solo necesitas Docker Desktop (o Docker Engine con Compose v2). Desde la raíz del repo:
+
+```bash
+docker compose up --build -d     # construye y arranca los dos servicios
+```
+
+- App: http://localhost:8080
+- API: http://localhost:8000/api/health/ (también a través del frontend: http://localhost:8080/api/health/)
+- Admin: http://localhost:8080/admin/
+
+Cómo funciona:
+
+- **Migraciones al arrancar:** el entrypoint del backend ejecuta `migrate` antes de lanzar gunicorn. Si la migración falla, el contenedor no arranca.
+- **Datos persistentes:** la base de datos vive en el volumen `sqlite_data` (`/data/db.sqlite3` dentro del contenedor). Sobrevive a `restart`, a `down` y a reconstruir las imágenes. Solo `docker compose down -v` la borra.
+- **Healthcheck:** Docker llama a `/api/health/` cada 5 s y el frontend no arranca hasta que el backend está `healthy` (lo ves con `docker compose ps`).
+- **Mismo origen:** nginx sirve la SPA y hace de proxy de `/api/`, `/admin/` y `/static/` hacia el backend, así que no hace falta CORS.
+
+```bash
+docker compose ps                                       # estado y healthcheck
+docker compose logs -f backend                          # logs de gunicorn
+docker compose exec backend python manage.py createsuperuser
+docker compose down                                     # para (conserva los datos)
+docker compose down -v                                  # para y borra la BD
+```
+
+Si los puertos 8000 u 8080 están ocupados: `BACKEND_PORT=9000 FRONTEND_PORT=9080 docker compose up -d`. Para producción, define `DJANGO_SECRET_KEY` en el entorno o en un `.env` junto a `docker-compose.yml`.
+
+## Puesta en marcha sin Docker (desarrollo)
 
 Abre dos terminales.
 
@@ -140,14 +176,15 @@ Si cambias un modelo: `python manage.py makemigrations`, `python manage.py migra
 
 Los valores por defecto sirven para desarrollo local. Para cambiarlos:
 
-- **Backend:** variables de entorno descritas en `backend/.env.example` (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`).
+- **Backend:** variables de entorno descritas en `backend/.env.example` (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `DJANGO_DB_PATH`).
 - **Frontend:** copia `frontend/.env.example` a `frontend/.env` y ajusta `VITE_API_URL` (por defecto `http://localhost:8000/api`).
 
 ## Comandos útiles
 
 ```bash
 # Backend
-.venv/bin/pytest                 # tests (pytest + pytest-django)
+.venv/bin/pytest                 # tests (pytest + pytest-django), sin los de Docker
+.venv/bin/pytest -m docker       # integración con Docker (~1 min: build, healthcheck, persistencia)
 python manage.py export_schema   # regenera docs/schema.sql tras migrar
 python manage.py makemigrations  # tras cambiar modelos
 
