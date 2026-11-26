@@ -116,6 +116,9 @@ class Round(models.Model):
         "resultado neto", max_digits=12, decimal_places=2, null=True, blank=True
     )
     running_count_at_start = models.IntegerField("running count al empezar", default=0)
+    # Estado completo del motor (apps.game.engine.Round.to_dict), carta oculta incluida.
+    # Solo lo lee el motor: la API nunca lo devuelve tal cual.
+    engine_state = models.JSONField("estado del motor", default=dict, blank=True)
     created_at = models.DateTimeField("inicio", auto_now_add=True, db_index=True)
     settled_at = models.DateTimeField("liquidación", null=True, blank=True)
 

@@ -323,6 +323,27 @@ ALTER TABLE "new__game_hand" RENAME TO "game_hand";
 CREATE INDEX "game_hand_round_id_d4f6f95c" ON "game_hand" ("round_id");
 COMMIT;
 
+-- game.0002_round_engine_state_and_early_surrender
+BEGIN;
+--
+-- Add field engine_state to round
+--
+CREATE TABLE "new__game_round" ("id" integer NOT NULL PRIMARY KEY AUTOINCREMENT, "engine_state" text NOT NULL CHECK ((JSON_VALID("engine_state") OR "engine_state" IS NULL)), "number" integer unsigned NOT NULL CHECK ("number" >= 0), "status" varchar(12) NOT NULL, "dealer_cards" text NOT NULL CHECK ((JSON_VALID("dealer_cards") OR "dealer_cards" IS NULL)), "insurance_bet" decimal NOT NULL, "net_result" decimal NULL, "running_count_at_start" integer NOT NULL, "created_at" datetime NOT NULL, "settled_at" datetime NULL, "session_id" bigint NOT NULL REFERENCES "game_gamesession" ("id") DEFERRABLE INITIALLY DEFERRED, CONSTRAINT "game_round_session_number_unique" UNIQUE ("session_id", "number"), CONSTRAINT "game_round_number_positive" CHECK ("number" >= 1), CONSTRAINT "game_round_insurance_non_negative" CHECK ("insurance_bet" >= '0'), CONSTRAINT "game_round_status_valid" CHECK ("status" IN ('in_progress', 'settled')));
+INSERT INTO "new__game_round" ("id", "number", "status", "dealer_cards", "insurance_bet", "net_result", "running_count_at_start", "created_at", "settled_at", "session_id", "engine_state") SELECT "id", "number", "status", "dealer_cards", "insurance_bet", "net_result", "running_count_at_start", "created_at", "settled_at", "session_id", '{}' FROM "game_round";
+DROP TABLE "game_round";
+ALTER TABLE "new__game_round" RENAME TO "game_round";
+CREATE INDEX "game_round_created_at_07470c9f" ON "game_round" ("created_at");
+CREATE INDEX "game_round_session_id_df95572b" ON "game_round" ("session_id");
+--
+-- Alter field surrender on gamesession
+--
+CREATE TABLE "new__game_gamesession" ("id" integer NOT NULL PRIMARY KEY AUTOINCREMENT, "decks" smallint unsigned NOT NULL CHECK ("decks" >= 0), "dealer_hits_soft_17" bool NOT NULL, "blackjack_payout" varchar(3) NOT NULL, "double_after_split" bool NOT NULL, "insurance" bool NOT NULL, "max_splits" smallint unsigned NOT NULL CHECK ("max_splits" >= 0), "penetration" real NOT NULL, "min_bet" integer unsigned NOT NULL CHECK ("min_bet" >= 0), "max_bet" integer unsigned NOT NULL CHECK ("max_bet" >= 0), "shoe" text NOT NULL CHECK ((JSON_VALID("shoe") OR "shoe" IS NULL)), "started_at" datetime NOT NULL, "ended_at" datetime NULL, "user_id" bigint NOT NULL REFERENCES "users_user" ("id") DEFERRABLE INITIALLY DEFERRED, "surrender" bool NOT NULL, CONSTRAINT "game_session_decks_range" CHECK (("decks" >= 1 AND "decks" <= 8)), CONSTRAINT "game_session_penetration_range" CHECK (("penetration" >= 0.5 AND "penetration" <= 0.9)), CONSTRAINT "game_session_payout_valid" CHECK ("blackjack_payout" IN ('3:2', '6:5')), CONSTRAINT "game_session_max_splits_range" CHECK ("max_splits" <= 4), CONSTRAINT "game_session_min_bet_positive" CHECK ("min_bet" >= 1), CONSTRAINT "game_session_max_bet_gte_min" CHECK ("max_bet" >= ("min_bet")));
+INSERT INTO "new__game_gamesession" ("id", "decks", "dealer_hits_soft_17", "blackjack_payout", "double_after_split", "insurance", "max_splits", "penetration", "min_bet", "max_bet", "shoe", "started_at", "ended_at", "user_id", "surrender") SELECT "id", "decks", "dealer_hits_soft_17", "blackjack_payout", "double_after_split", "insurance", "max_splits", "penetration", "min_bet", "max_bet", "shoe", "started_at", "ended_at", "user_id", "surrender" FROM "game_gamesession";
+DROP TABLE "game_gamesession";
+ALTER TABLE "new__game_gamesession" RENAME TO "game_gamesession";
+CREATE INDEX "game_gamesession_user_id_83790ca1" ON "game_gamesession" ("user_id");
+COMMIT;
+
 -- training.0001_initial
 BEGIN;
 --

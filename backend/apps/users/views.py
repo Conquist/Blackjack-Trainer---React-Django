@@ -1,4 +1,7 @@
-from django.contrib.auth import login, logout
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model, login, logout
+from django.db import transaction
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.decorators import api_view
@@ -7,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .authentication import SessionAuthentication401
+from .models import BalanceTransaction
 from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
 
 
@@ -59,3 +63,27 @@ class MeView(APIView):
 
     def get(self, request):
         return Response(UserSerializer(request.user).data)
+
+
+RELOAD_TARGET = Decimal("1000.00")
+
+
+class ReloadView(APIView):
+    """Recarga el saldo virtual hasta 1.000 fichas (sin dinero real)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        with transaction.atomic():
+            user = get_user_model().objects.select_for_update().get(pk=request.user.pk)
+            if user.virtual_balance >= RELOAD_TARGET:
+                return Response(
+                    {"detail": "Ya tienes 1.000 fichas o más."}, status=status.HTTP_400_BAD_REQUEST
+                )
+            amount = RELOAD_TARGET - user.virtual_balance
+            user.virtual_balance = RELOAD_TARGET
+            user.save(update_fields=["virtual_balance"])
+            BalanceTransaction.objects.create(
+                user=user, kind=BalanceTransaction.Kind.RELOAD, amount=amount, balance_after=RELOAD_TARGET
+            )
+        return Response(UserSerializer(user).data)

@@ -56,7 +56,7 @@ erDiagram
         bool dealer_hits_soft_17 "false = S17"
         varchar blackjack_payout "3:2 | 6:5"
         bool double_after_split "true"
-        bool surrender "false"
+        bool surrender "true (temprana)"
         bool insurance "true"
         smallint max_splits "0..4 (3)"
         float penetration "0.5..0.9 (0.75)"
@@ -75,6 +75,7 @@ erDiagram
         decimal insurance_bet ">= 0"
         decimal net_result "nullable"
         int running_count_at_start
+        json engine_state "estado del motor"
         datetime created_at
         datetime settled_at "nullable"
     }
@@ -125,8 +126,9 @@ erDiagram
 ## Decisiones
 
 - **Un usuario, un saldo.** `User.virtual_balance` es el saldo actual y nunca baja de 0. `BalanceTransaction` es el historial de movimientos; cada uno guarda el saldo resultante para poder auditarlo. Todo es virtual: no hay dinero real.
-- **Las reglas se copian en cada partida.** `GameSession` guarda sus reglas (los valores por defecto salen de `apps/game/rules.py`), porque la jugada correcta y los pagos dependen de ellas. La rendición está desactivada por defecto y se puede activar por partida.
-- **Cartas en JSON.** Zapato, cartas de la banca y de cada mano son listas JSON. Solo las lee el motor de juego y no se consultan con SQL.
+- **Las reglas se copian en cada partida.** `GameSession` guarda sus reglas (los valores por defecto salen de `apps/game/rules.py`), porque la jugada correcta y los pagos dependen de ellas. La rendición (temprana: antes de que la banca mire la carta oculta) está activada por defecto y se puede desactivar por partida.
+- **Cartas en JSON.** Zapato, cartas de la banca y de cada mano son listas JSON de códigos (`"AS"`, `"10H"`: valor y palo S/H/D/C). Solo las lee el motor de juego y no se consultan con SQL.
+- **`Round.engine_state`** guarda el estado completo del motor (`apps/game/engine`), carta oculta incluida, para continuar la ronda en la siguiente petición. `dealer_cards` y las filas de `Hand` son una copia para las estadísticas. La API nunca devuelve el zapato ni la carta oculta antes de liquidar. Mientras no exista el motor de estrategia (fase 5) no se guardan `Decision` y `running_count_at_start` vale 0.
 - **`Decision.is_correct` es redundante a propósito.** Acelera las agregaciones de precisión; una restricción `CHECK` garantiza que coincide con `action = correct_action`.
 - **Las estadísticas no se guardan.** Se calculan al vuelo desde `Decision` y `TrainingAttempt` (con índices en las fechas y en la situación de la mano). Así no hay datos duplicados que se desincronicen. Por eso `progress` no tiene modelos.
 - **La academia está abierta.** No hay tabla de lecciones desbloqueadas ni de rachas. Los niveles no se pueden borrar mientras tengan lecciones (`PROTECT`).
