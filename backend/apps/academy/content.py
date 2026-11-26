@@ -226,13 +226,19 @@ LEVELS = [
                     "El blackjack se juega con 1, 2, 6 u 8 barajas. Con 6 u 8, las cartas se mezclan y se reparten "
                     "desde una caja llamada zapato (shoe); es lo más habitual en los casinos actuales.",
                     "Cuantas menos barajas, mejor para el jugador: los blackjacks son algo más frecuentes y las "
-                    "manos para doblar salen mejor. Comparado con 8 barajas, la ventaja de la casa baja más o menos:",
+                    "manos para doblar salen mejor. Para medirlo se toma como referencia la mesa de 8 barajas y "
+                    "se calcula cuántos puntos baja la ventaja de la casa con menos barajas, con las demás reglas iguales:",
+                    "Mejora = ventaja de la casa con 8 barajas − ventaja de la casa con N barajas.",
                     bullet(
-                        "6 barajas: un 0,02 %.",
-                        "4 barajas: un 0,06 %.",
-                        "2 barajas: un 0,19 %.",
-                        "1 baraja: un 0,48 %.",
+                        "6 barajas: la ventaja de la casa baja 0,02 puntos.",
+                        "4 barajas: baja 0,06 puntos.",
+                        "2 barajas: baja 0,19 puntos.",
+                        "1 baraja: baja 0,48 puntos.",
                     ),
+                    "Es una resta, no un porcentaje de la ventaja. Ejemplo: si con 8 barajas la casa gana el 0,50 %, "
+                    "con 6 gana el 0,48 %, con 2 el 0,31 % y con 1 baraja solo el 0,02 %. Con otras reglas la cifra "
+                    "de partida cambia, pero lo que baja con cada número de barajas es casi lo mismo. Son los "
+                    "números de la gráfica.",
                     "Cuidado con las mesas de una baraja: muchas pagan el blackjack 6 a 5, y eso cuesta mucho más "
                     "de lo que ganas con la baraja única. Mira siempre el pago antes de sentarte.",
                     "Esta plataforma juega por defecto con 6 barajas. La estrategia básica cambia muy poco entre "
