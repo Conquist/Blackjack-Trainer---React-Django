@@ -224,3 +224,29 @@ describe('Probabilidades según el número de barajas', () => {
     expect(screen.getByText(/^Con H17, blackjack 3:2, doblar tras separar y sin rendición/)).toBeInTheDocument()
   })
 })
+
+describe('Ventaja de la casa', () => {
+  it('"house-edge" pinta lo negativo hacia la izquierda y lo positivo hacia la derecha', () => {
+    render(<Illustration name="house-edge" />)
+
+    const rows = screen.getAllByTestId('edge-row').map((r) => ({
+      label: within(r).getByTestId('edge-label').textContent,
+      value: within(r).getByTestId('edge-value').textContent,
+      left: within(r).queryByTestId('bar-left'),
+      right: within(r).queryByTestId('bar-right'),
+    }))
+
+    expect(rows.map(({ label, value }) => [label, value])).toEqual([
+      ['Sin estrategia', '−2,0 %'],
+      ['Estrategia básica', '−0,4 %'],
+      ['Con conteo Hi-Lo', '+1,0 %'],
+    ])
+    // Escala: el valor absoluto mayor (2,0) ocupa toda su mitad.
+    expect(rows[0].left).toHaveStyle({ width: '100%' })
+    expect(rows[0].right).toBeNull()
+    expect(rows[1].left).toHaveStyle({ width: '20%' })
+    expect(rows[1].right).toBeNull()
+    expect(rows[2].right).toHaveStyle({ width: '50%' })
+    expect(rows[2].left).toBeNull()
+  })
+})

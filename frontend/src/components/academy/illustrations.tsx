@@ -52,6 +52,38 @@ function Bars({ rows }: { rows: [label: string, width: number, value: string][] 
   )
 }
 
+/** Barras divergentes desde un eje central: lo negativo hacia la izquierda y lo positivo hacia la derecha. */
+function DivergingBars({ rows }: { rows: [label: string, value: number, text: string][] }) {
+  const max = Math.max(...rows.map(([, v]) => Math.abs(v)))
+  const width = (v: number) => `${Math.round((Math.abs(v) / max) * 100)}%`
+  return (
+    <div className="grid w-[min(100%,520px)] gap-2.5">
+      {rows.map(([label, value, text]) => (
+        <div
+          key={label}
+          data-testid="edge-row"
+          className="grid grid-cols-[minmax(0,140px)_1fr_1fr_64px] items-center text-[0.85rem]"
+        >
+          <span data-testid="edge-label" className="pr-2.5">{label}</span>
+          <span className="flex h-3.5 justify-end border-r-2 border-felt-ink/60 bg-black/30">
+            {value < 0 && <i data-testid="bar-left" className="block h-full rounded-l-full bg-bad" style={{ width: width(value) }} />}
+          </span>
+          <span className="flex h-3.5 bg-black/30">
+            {value > 0 && <i data-testid="bar-right" className="block h-full rounded-r-full bg-good" style={{ width: width(value) }} />}
+          </span>
+          <span data-testid="edge-value" className={`num text-right ${value < 0 ? 'text-bad' : 'text-good'}`}>{text}</span>
+        </div>
+      ))}
+      <div className="grid grid-cols-[minmax(0,140px)_1fr_1fr_64px] text-[0.72rem] opacity-70">
+        <span />
+        <span className="pr-2 text-right">← a favor de la casa</span>
+        <span className="pl-2">a favor del jugador →</span>
+        <span />
+      </div>
+    </div>
+  )
+}
+
 function Flow({ steps }: { steps: string[] }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -364,7 +396,7 @@ const ILLUSTRATIONS: Record<string, { label: string; render: () => ReactNode; wi
   'house-edge': {
     label: 'Ventaja de la casa sin estrategia, con estrategia básica y con conteo Hi-Lo',
     render: () => (
-      <Bars rows={[['Sin estrategia', 100, '−2,0 %'], ['Estrategia básica', 22, '−0,4 %'], ['Con conteo Hi-Lo', 50, '+1,0 %']]} />
+      <DivergingBars rows={[['Sin estrategia', -2, '−2,0 %'], ['Estrategia básica', -0.4, '−0,4 %'], ['Con conteo Hi-Lo', 1, '+1,0 %']]} />
     ),
   },
   'rich-shoe': {
