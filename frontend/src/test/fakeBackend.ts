@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { academyFixture, type FakeLesson, type FakeLevel } from './academyData'
 
 /**
  * Backend falso para los tests: sustituye `fetch` e imita las respuestas de la API de Django
@@ -32,7 +33,34 @@ const json = (status: number, body?: unknown) =>
 
 const publicUser = ({ password: _password, ...u }: FakeUser) => u
 
-export function createFakeBackend(opts: { users?: Partial<FakeUser>[]; loggedInAs?: string } = {}) {
+const lessonSummary = ({ slug, title, order, reading_minutes }: FakeLesson) => ({ slug, title, order, reading_minutes })
+
+/** Respuestas de /api/academy/: índice y detalle con anterior/siguiente en orden global. */
+function academyResponse(levels: FakeLevel[], path: string): Response | null {
+  if (path === '/api/academy/levels/') {
+    return json(
+      200,
+      levels.map(({ lessons, ...lv }) => ({ ...lv, lessons: lessons.map(lessonSummary) })),
+    )
+  }
+  const match = path.match(/^\/api\/academy\/lessons\/([^/]+)\/$/)
+  if (!match) return null
+  const flat = levels.flatMap((lv) => lv.lessons.map((ls) => ({ ls, lv })))
+  const i = flat.findIndex(({ ls }) => ls.slug === match[1])
+  if (i === -1) return json(404, { detail: 'No encontrado.' })
+  const { ls, lv } = flat[i]
+  const link = (x?: { ls: FakeLesson }) => (x ? { slug: x.ls.slug, title: x.ls.title } : null)
+  return json(200, {
+    ...ls,
+    level: { number: lv.number, title: lv.title, slug: lv.slug },
+    previous: link(flat[i - 1]),
+    next: link(flat[i + 1]),
+  })
+}
+
+export function createFakeBackend(
+  opts: { users?: Partial<FakeUser>[]; loggedInAs?: string; academy?: FakeLevel[]; academyDown?: boolean } = {},
+) {
   let nextId = 1
   const users: FakeUser[] = (opts.users ?? []).map((u) => ({
     id: nextId++,
@@ -47,6 +75,7 @@ export function createFakeBackend(opts: { users?: Partial<FakeUser>[]; loggedInA
     users,
     current: opts.loggedInAs ? (users.find((u) => u.username === opts.loggedInAs) ?? null) : null,
     requests: [] as RecordedRequest[],
+    academy: opts.academy ?? academyFixture(),
   }
 
   const handle = (method: string, path: string, body: Record<string, unknown>, headers: Headers): Response => {
@@ -56,6 +85,11 @@ export function createFakeBackend(opts: { users?: Partial<FakeUser>[]; loggedInA
     if (method === 'GET' && path === '/api/users/csrf/') {
       document.cookie = `csrftoken=${CSRF_TOKEN}; path=/`
       return json(200, { detail: 'ok' })
+    }
+    if (method === 'GET' && path.startsWith('/api/academy/')) {
+      if (opts.academyDown) return json(500, { detail: 'Error interno del servidor.' })
+      const res = academyResponse(state.academy, path)
+      if (res) return res
     }
     if (method === 'GET' && path === '/api/users/me/') {
       return state.current ? json(200, publicUser(state.current)) : json(401, { detail: 'No autenticado.' })
