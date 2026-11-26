@@ -22,16 +22,24 @@ Los usuarios (con su saldo virtual) viven en `apps/users`.
 
 ```
 blackjack-trainer/
+├── docs/
+│   ├── maqueta/              # Referencia visual obligatoria (HTML y capturas)
+│   ├── db.md                 # Modelo de datos: diagrama ER y decisiones
+│   └── schema.sql            # SQL de creación de tablas (generado)
 ├── backend/                  # Django + DRF
 │   ├── config/               # settings, urls raíz, /api/health/
 │   ├── apps/
-│   │   ├── users/            # Usuario personalizado con saldo virtual
-│   │   ├── game/             # Jugar: reglas de mesa (/api/game/rules/)
-│   │   ├── academy/          # Aprender
-│   │   ├── training/         # Entrenar
-│   │   └── progress/         # Progresar
+│   │   ├── users/            # Usuario con saldo virtual y movimientos de saldo
+│   │   ├── game/             # Jugar: partidas, rondas, manos y decisiones
+│   │   ├── academy/          # Aprender: niveles y lecciones
+│   │   ├── training/         # Entrenar: sesiones e intentos
+│   │   └── progress/         # Progresar (sin modelos: calcula estadísticas)
+│   │   # cada app: models.py, migrations/, admin.py y tests/
+│   ├── tests/                # Tests globales (migraciones y schema.sql)
+│   ├── conftest.py           # Fixtures comunes de pytest
 │   ├── manage.py
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── requirements-dev.txt  # + pytest y pytest-django
 └── frontend/                 # React + TS + Vite
     └── src/
         ├── api/              # Cliente HTTP y tipos de la API
@@ -72,6 +80,48 @@ npm run dev
 ```
 
 Abre http://localhost:5173. En la página de inicio verás **«Conectado a Blackjack Trainer API»** si los dos servidores se comunican bien, y en **Jugar** las reglas de mesa que devuelve Django.
+
+## Base de datos
+
+El diagrama completo y el porqué de cada decisión están en [docs/db.md](docs/db.md). En resumen:
+
+| App | Tablas | Para qué sirven |
+|---|---|---|
+| `users` | `User`, `BalanceTransaction` | El usuario con su saldo virtual (empieza con 1.000 fichas y nunca baja de 0), su nivel de experiencia y el historial de movimientos del saldo (apuestas, pagos, recargas). |
+| `academy` | `Level`, `Lesson` | Los 6 niveles y sus lecciones, ordenadas. El texto se guarda como lista de párrafos y la ilustración como una clave que pinta el frontend. |
+| `game` | `GameSession` → `Round` → `Hand` → `Decision` | Una partida guarda las reglas con las que se jugó (barajas, S17/H17, 3:2 o 6:5, rendición, seguro...). Cada ronda tiene una o varias manos (más de una si divides) y cada mano guarda las decisiones del jugador junto a la jugada correcta. |
+| `training` | `TrainingSession` → `TrainingAttempt` | Cada ejercicio (Running Count, True Count o Estrategia básica) y cada intento, con su acierto y su tiempo de respuesta. |
+| `progress` | (ninguna) | Las estadísticas se calcularán a partir de `Decision` y `TrainingAttempt`, sin duplicar datos. |
+
+Las reglas de integridad no dependen de los formularios: son restricciones `CHECK` y `UNIQUE` en la propia base de datos. Por ejemplo, rechaza un saldo negativo, un email repetido (sin distinguir mayúsculas), 9 barajas, una carta de la banca fuera de 2–11 o una decisión marcada como acierto cuando la acción no coincide con la correcta.
+
+### Cómo ver el resultado
+
+Desde `backend/` y con el venv activado (`source .venv/bin/activate`):
+
+1. **Ejecutar los tests**, que documentan cada regla con un nombre en español (`test_saldo_negativo_no_se_puede_guardar`...):
+   ```bash
+   pytest -v                         # todos
+   pytest apps/game -v               # solo una app
+   ```
+2. **Crear las tablas en tu base de datos local** (`db.sqlite3`) y verlas en el admin:
+   ```bash
+   python manage.py migrate
+   python manage.py createsuperuser
+   python manage.py runserver        # http://localhost:8000/admin/
+   ```
+   En el admin aparecen usuarios, movimientos de saldo, niveles y lecciones, partidas, rondas, manos, decisiones, sesiones de entrenamiento e intentos.
+3. **Probar las restricciones a mano** con `python manage.py shell`:
+   ```python
+   from apps.users.models import User
+   u = User.objects.create_user("prueba", "prueba@example.com", "una-clave-larga")
+   u.virtual_balance            # Decimal('1000.00')
+   u.virtual_balance = -5
+   u.save()                     # IntegrityError: CHECK constraint failed
+   ```
+4. **Ver el SQL de las tablas** en [docs/schema.sql](docs/schema.sql), o abrir `db.sqlite3` con cualquier visor de SQLite (por ejemplo `sqlite3 db.sqlite3 ".tables"`).
+
+Si cambias un modelo: `python manage.py makemigrations`, `python manage.py migrate` y `python manage.py export_schema` (un test falla si `docs/schema.sql` se queda desactualizado).
 
 ## Endpoints disponibles
 
