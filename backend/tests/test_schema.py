@@ -22,7 +22,8 @@ def test_todas_las_apps_con_modelos_tienen_migraciones(db):
         assert any(key[0] == app for key in loader.disk_migrations), app
 
 
-def test_schema_sql_coincide_con_sqlmigrate(db):
+def test_schema_sql_coincide_con_sqlmigrate(transactional_db):
+    # transactional_db: en SQLite, sqlmigrate no puede ejecutarse dentro de una transacción.
     assert SCHEMA_SQL.exists(), "Falta docs/schema.sql: ejecuta manage.py export_schema"
     loader = MigrationLoader(None)
     expected = []
