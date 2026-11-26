@@ -18,6 +18,7 @@ const SEEDED_KEYS = [
   'table-options',
   'hole-card',
   'house-rules',
+  'deck-odds',
   'strategy-grid',
   'strategy-hard',
   'strategy-soft',
@@ -196,5 +197,30 @@ describe('Tabla de estrategia básica', () => {
     expect(readTable(screen.getByRole('table', { name }))).toEqual(rows)
     expect(screen.getByText(/^Tabla para:/)).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Leyenda' })).toBeInTheDocument()
+  })
+})
+
+describe('Probabilidades según el número de barajas', () => {
+  it('"deck-odds" pinta la tabla de Wizard of Odds con sus reglas', () => {
+    render(<Illustration name="deck-odds" />)
+
+    const table = screen.getByRole('table', { name: 'Según el número de barajas' })
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Barajas',
+      'Te sale blackjack',
+      'Ventaja de la casa',
+    ])
+    const rows = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) => [within(r).getByRole('rowheader').textContent, ...within(r).getAllByRole('cell').map((c) => c.textContent)])
+    expect(rows).toEqual([
+      ['1', '4,83 %', '0,01 %'],
+      ['2', '4,78 %', '0,34 %'],
+      ['4', '4,76 %', '0,50 %'],
+      ['6', '4,75 %', '0,55 %'],
+      ['8', '4,75 %', '0,58 %'],
+    ])
+    expect(screen.getByText(/^Con H17, blackjack 3:2, doblar tras separar y sin rendición/)).toBeInTheDocument()
   })
 })

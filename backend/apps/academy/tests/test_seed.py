@@ -1,4 +1,4 @@
-"""Comando `seed_academy`: carga el contenido de la academia (7 niveles y 28 lecciones)."""
+"""Comando `seed_academy`: carga el contenido de la academia (7 niveles y 29 lecciones)."""
 
 from io import StringIO
 
@@ -34,6 +34,7 @@ EXPECTED = [
             "Doblar, separar y rendirse según la mesa",
             "La carta oculta: blackjack americano y europeo",
             "Las reglas de esta mesa",
+            "Probabilidades según el número de barajas",
         ],
     ),
     (
@@ -62,6 +63,7 @@ EXPECTED_ILLUSTRATIONS = {
     "Doblar, separar y rendirse según la mesa": "table-options",
     "La carta oculta: blackjack americano y europeo": "hole-card",
     "Las reglas de esta mesa": "house-rules",
+    "Probabilidades según el número de barajas": "deck-odds",
     "Qué es la estrategia básica": "strategy-grid",
     "Manos duras": "strategy-hard",
     "Manos blandas": "strategy-soft",
@@ -78,7 +80,7 @@ EXPECTED_ILLUSTRATIONS = {
     "16 contra 10": "sixteen-vs-ten",
 }
 
-TOTAL_LESSONS = sum(len(lessons) for _, lessons in EXPECTED)  # 28
+TOTAL_LESSONS = sum(len(lessons) for _, lessons in EXPECTED)  # 29
 
 # Cada lección se explica con calma: al menos 3 bloques y 600 caracteres de texto.
 MIN_BLOCKS = 3
@@ -108,10 +110,10 @@ def seed():
     return out.getvalue()
 
 
-def test_crea_siete_niveles_y_veintiocho_lecciones():
+def test_crea_siete_niveles_y_veintinueve_lecciones():
     seed()
     assert Level.objects.count() == 7
-    assert Lesson.objects.count() == TOTAL_LESSONS == 28
+    assert Lesson.objects.count() == TOTAL_LESSONS == 29
 
 
 def test_niveles_y_lecciones_siguen_el_temario_en_orden():
@@ -211,7 +213,7 @@ def test_volver_a_ejecutarlo_restaura_el_contenido_editado():
 
 
 def test_informa_de_lo_cargado():
-    assert "7 niveles y 28 lecciones" in seed()
+    assert "7 niveles y 29 lecciones" in seed()
 
 
 def test_borra_lo_que_ya_no_esta_en_el_contenido():
