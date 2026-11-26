@@ -1,5 +1,22 @@
 import { vi } from 'vitest'
+import type { RoundState, TableRules } from '../api/types'
 import { academyFixture, type FakeLesson, type FakeLevel } from './academyData'
+import { defaultRules } from './gameData'
+
+/** Respuesta guionizada de la mesa: el estado de la ronda o un error de la API. */
+export type FakeReply = RoundState | { status: number; body: unknown }
+
+/**
+ * Mesa falsa. No reimplementa el motor: cada test dice qué devuelve el backend al repartir
+ * (`deal`) y a cada acción (`act`).
+ */
+export interface FakeGame {
+  rules?: Partial<TableRules>
+  /** Ronda en juego al entrar en la mesa. */
+  round?: RoundState | null
+  deal?: (bet: number) => FakeReply
+  act?: (action: string, round: RoundState) => FakeReply
+}
 
 /**
  * Backend falso para los tests: sustituye `fetch` e imita las respuestas de la API de Django
@@ -59,7 +76,13 @@ function academyResponse(levels: FakeLevel[], path: string): Response | null {
 }
 
 export function createFakeBackend(
-  opts: { users?: Partial<FakeUser>[]; loggedInAs?: string; academy?: FakeLevel[]; academyDown?: boolean } = {},
+  opts: {
+    users?: Partial<FakeUser>[]
+    loggedInAs?: string
+    academy?: FakeLevel[]
+    academyDown?: boolean
+    game?: FakeGame
+  } = {},
 ) {
   let nextId = 1
   const users: FakeUser[] = (opts.users ?? []).map((u) => ({
@@ -76,6 +99,51 @@ export function createFakeBackend(
     current: opts.loggedInAs ? (users.find((u) => u.username === opts.loggedInAs) ?? null) : null,
     requests: [] as RecordedRequest[],
     academy: opts.academy ?? academyFixture(),
+    game: {
+      sessionId: 1,
+      rules: { ...defaultRules, ...opts.game?.rules } as TableRules,
+      round: opts.game?.round ?? null,
+    },
+  }
+
+  const inProgress = () => state.game.round?.status === 'in_progress'
+
+  /** Aplica una respuesta guionizada de la mesa: guarda la ronda y el saldo del usuario. */
+  const gameReply = (reply: FakeReply | undefined, okStatus: number): Response => {
+    if (!reply) return json(404, { detail: 'No encontrado.' })
+    if ('status' in reply && 'body' in reply) return json(reply.status, reply.body)
+    state.game.round = reply
+    if (state.current) state.current.virtual_balance = reply.balance
+    return json(okStatus, reply)
+  }
+
+  const handleGame = (method: string, path: string, body: Record<string, unknown>): Response | null => {
+    if (method === 'GET' && path === '/api/game/sessions/current/') {
+      return json(200, { id: state.game.sessionId, rules: state.game.rules, round: inProgress() ? state.game.round : null })
+    }
+    if (method === 'POST' && path === '/api/game/sessions/') {
+      if (inProgress()) return json(409, { detail: 'Termina la ronda antes de cambiar las reglas.' })
+      state.game.sessionId += 1
+      state.game.rules = { ...defaultRules, ...body } as TableRules
+      state.game.round = null
+      return json(201, { id: state.game.sessionId, rules: state.game.rules, round: null })
+    }
+    if (method === 'POST' && path === `/api/game/sessions/${state.game.sessionId}/rounds/`) {
+      return gameReply(opts.game?.deal?.(Number(body.bet)), 201)
+    }
+    const action = path.match(/^\/api\/game\/rounds\/(\d+)\/actions\/$/)
+    if (method === 'POST' && action) {
+      const round = state.game.round
+      if (!round || round.id !== Number(action[1])) return json(404, { detail: 'No encontrado.' })
+      return gameReply(opts.game?.act?.(String(body.action), round), 200)
+    }
+    if (method === 'POST' && path === '/api/users/reload/') {
+      const u = state.current!
+      if (Number(u.virtual_balance) >= 1000) return json(400, { detail: 'Ya tienes 1.000 fichas o más.' })
+      u.virtual_balance = '1000.00'
+      return json(200, publicUser(u))
+    }
+    return null
   }
 
   const handle = (method: string, path: string, body: Record<string, unknown>, headers: Headers): Response => {
@@ -97,6 +165,12 @@ export function createFakeBackend(
 
     if (method === 'POST' && headers.get('X-CSRFToken') !== CSRF_TOKEN) {
       return json(403, { detail: 'CSRF Failed: CSRF token missing.' })
+    }
+
+    if (path.startsWith('/api/game/') || path === '/api/users/reload/') {
+      if (!state.current) return json(401, { detail: 'No autenticado.' })
+      const res = handleGame(method, path, body)
+      if (res) return res
     }
 
     if (method === 'POST' && path === '/api/users/login/') {
