@@ -1,0 +1,32 @@
+# Blackjack Trainer: backend (Django + gunicorn) y frontend (nginx con la SPA).
+#   docker compose up --build      → http://localhost:8080 (app) y http://localhost:8000/api/ (API)
+# Los puertos se cambian con BACKEND_PORT y FRONTEND_PORT.
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-cambia-esto-en-produccion}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_DB_PATH: /data/db.sqlite3
+    volumes:
+      - sqlite_data:/data  # la BD SQLite sobrevive a reinicios y recreaciones
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /api
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  sqlite_data:
