@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* Tokens de diseño tomados de la maqueta (plantillas/maqueta-plantillas.html).
+   Tailwind v4 genera utilidades a partir de ellos: bg-surface, text-muted, bg-felt, etc. */
+@theme {
+  --color-bg: #0f1b24;
+  --color-surface: #172631;
+  --color-surface-2: #213441;
+  --color-line: #2c4352;
+  --color-ink: #ffffff;
+  --color-muted: #8fa5b4;
+
+  --color-felt: #1fe06a;
+  --color-felt-deep: #0a1620;
+  --color-felt-ink: #eef4f8;
+  --color-on-accent: #04210f;
+  --color-table: #163042;
+  --color-table-deep: #0b1822;
+
+  --color-chip: #ff4d5e;
+  --color-gold: #ffc23d;
+  --color-good: #1fe06a;
+  --color-warn: #ffb020;
+  --color-bad: #ff5468;
+
+  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --radius-card: 8px;
+  --spacing-side: 232px;
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  h1, h2, h3 { @apply font-display; line-height: 1.15; text-wrap: balance; }
+}
+
+/* Utilidades propias: con @utility se pueden combinar con variantes (hover:, md:...) y entre sí */
+@utility eyebrow { @apply text-[0.72rem] uppercase tracking-[0.09em] font-semibold text-muted; }
+@utility num { @apply font-mono tabular-nums; }
+@utility panel { @apply bg-surface rounded-card p-5; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-card px-4 py-2 font-semibold transition-colors; }
+@utility btn-primary { @apply btn bg-felt text-on-accent hover:brightness-110; }
+@utility btn-ghost { @apply btn bg-surface-2 text-ink hover:bg-line; }
