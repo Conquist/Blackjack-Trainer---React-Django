@@ -21,7 +21,7 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path="jugar" element={<PlayPage />} />
-          <Route path="aprender" element={<LearnPage />} />
+          <Route path="aprender/:slug?" element={<LearnPage />} />
           <Route path="entrenar" element={<TrainPage />} />
           <Route path="progresar" element={<ProgressPage />} />
           <Route path="*" element={<NotFoundPage />} />

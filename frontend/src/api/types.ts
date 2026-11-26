@@ -54,3 +54,44 @@ export interface RegisterPayload {
 
 /** Errores de validación de DRF: mensajes por campo (o en `non_field_errors`). */
 export type FieldErrors = Partial<Record<string, string[]>>
+
+// --- Academia (apps/academy/serializers.py) ---
+
+export interface LessonSummary {
+  slug: string
+  title: string
+  order: number
+  reading_minutes: number
+}
+
+export interface LevelIndex {
+  number: number
+  title: string
+  slug: string
+  lessons: LessonSummary[]
+}
+
+/** Test opcional de una lección. Se corrige en el navegador; `options` y `answer` van sin signo. */
+export interface LessonQuiz {
+  question: string
+  cards: string[]
+  options: number[]
+  answer: number
+  explanation_ok: string
+  explanation_ko: string
+}
+
+export interface LessonLink {
+  slug: string
+  title: string
+}
+
+export interface LessonDetail extends LessonSummary {
+  body: string[]
+  /** Clave de components/academy/illustrations.tsx ('' si no tiene). */
+  illustration: string
+  quiz: LessonQuiz | null
+  level: Omit<LevelIndex, 'lessons'>
+  previous: LessonLink | null
+  next: LessonLink | null
+}

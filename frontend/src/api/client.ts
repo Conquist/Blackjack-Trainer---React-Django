@@ -1,6 +1,8 @@
 import type {
   FieldErrors,
   HealthResponse,
+  LessonDetail,
+  LevelIndex,
   LoginPayload,
   PillarStatus,
   RegisterPayload,
@@ -72,7 +74,10 @@ export const api = {
   game: {
     defaultRules: () => get<TableRules>('/game/rules/'),
   },
-  academy: { status: () => get<PillarStatus>('/academy/') },
+  academy: {
+    levels: () => get<LevelIndex[]>('/academy/levels/'),
+    lesson: (slug: string) => get<LessonDetail>(`/academy/lessons/${encodeURIComponent(slug)}/`),
+  },
   training: { status: () => get<PillarStatus>('/training/') },
   progress: { status: () => get<PillarStatus>('/progress/') },
 }

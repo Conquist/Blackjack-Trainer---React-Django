@@ -1,12 +1,44 @@
+import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
+import type { LevelIndex as Level } from '../api/types'
+import { LessonView } from '../components/academy/LessonView'
+import { LevelIndex } from '../components/academy/LevelIndex'
 import { PageHeader } from '../components/PageHeader'
-import { PillarStatusCard } from '../components/PillarStatusCard'
+import { useApi } from '../hooks/useApi'
 
+/** Academia: índice de niveles a la izquierda y lección a la derecha (arriba y abajo en móvil). */
 export function LearnPage() {
+  const { slug } = useParams()
+  const index = useApi(api.academy.levels)
+
   return (
     <>
-      <PageHeader eyebrow="Pilar 02" title="Aprender" intro="Academia estructurada por niveles, desde las reglas hasta el conteo de cartas." />
-      <PillarStatusCard fetcher={api.academy.status} />
+      <PageHeader
+        eyebrow="Aprender"
+        title="Academia"
+        intro="Seis niveles, de las reglas al conteo de cartas. Puedes leer cualquier lección cuando quieras y en el orden que prefieras."
+      />
+      {index.status === 'loading' && <p className="text-muted">Cargando la academia…</p>}
+      {index.status === 'error' && (
+        <p role="alert" className="panel text-bad">
+          {index.error}
+        </p>
+      )}
+      {index.status === 'success' && <Academy levels={index.data} slug={slug} />}
     </>
+  )
+}
+
+function Academy({ levels, slug }: { levels: Level[]; slug: string | undefined }) {
+  // Sin slug se abre la primera lección de la academia.
+  const currentSlug = slug ?? levels.flatMap((lv) => lv.lessons)[0]?.slug
+
+  if (!currentSlug) return <p className="panel text-muted">Todavía no hay lecciones.</p>
+
+  return (
+    <div className="grid items-start gap-5 min-[900px]:grid-cols-[300px_minmax(0,1fr)]">
+      <LevelIndex levels={levels} currentSlug={currentSlug} />
+      <LessonView key={currentSlug} slug={currentSlug} />
+    </div>
   )
 }
