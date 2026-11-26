@@ -10,7 +10,7 @@ class TableRules:
     dealer_hits_soft_17: bool = False  # S17 (la banca se planta con 17 blando)
     blackjack_payout: str = "3:2"
     double_after_split: bool = True
-    surrender: bool = False  # rendición desactivada por defecto; configurable por partida
+    surrender: bool = True  # rendición temprana (antes de que la banca mire la carta oculta)
     insurance: bool = True
     max_splits: int = 3
     penetration: float = 0.75
