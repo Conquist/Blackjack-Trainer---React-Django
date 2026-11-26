@@ -134,3 +134,11 @@ def test_datos_persisten_tras_recrear_los_contenedores():
     compose("down")
     compose("up", "-d", "--wait")
     assert usuario_existe("tras_recrear")
+
+
+def test_la_academia_viene_cargada_al_arrancar():
+    status, _, body = get(f"{FRONTEND_URL}/api/academy/levels/")
+    assert status == 200
+    levels = json.loads(body)
+    assert len(levels) == 6
+    assert sum(len(lv["lessons"]) for lv in levels) == 15

@@ -87,3 +87,27 @@ def test_si_la_migracion_falla_no_ejecuta_el_comando(tmp_path):
     assert result.returncode != 0
     assert "unable to open database" in result.stderr  # falla por la BD, no por otra cosa
     assert "comando-ejecutado" not in result.stdout
+
+
+def contar_contenido_academia(db_path):
+    with sqlite3.connect(db_path) as conn:
+        niveles = conn.execute("SELECT COUNT(*) FROM academy_level").fetchone()[0]
+        lecciones = conn.execute("SELECT COUNT(*) FROM academy_lesson").fetchone()[0]
+    return niveles, lecciones
+
+
+def test_carga_el_contenido_de_la_academia(tmp_path):
+    db_path = tmp_path / "db.sqlite3"
+    result = run_entrypoint(db_path, "true", cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert contar_contenido_academia(db_path) == (6, 15)
+
+
+def test_arrancar_dos_veces_no_duplica_la_academia(tmp_path):
+    db_path = tmp_path / "db.sqlite3"
+    assert run_entrypoint(db_path, "true", cwd=tmp_path).returncode == 0
+    segundo = run_entrypoint(db_path, "true", cwd=tmp_path)
+
+    assert segundo.returncode == 0, segundo.stderr
+    assert contar_contenido_academia(db_path) == (6, 15)
