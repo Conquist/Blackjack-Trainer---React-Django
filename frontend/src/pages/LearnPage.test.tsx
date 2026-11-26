@@ -17,6 +17,7 @@ describe('Pantalla Aprender (academia)', () => {
     renderApp('/aprender')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Academia' })).toBeInTheDocument()
+    expect(screen.getByText(/^Siete niveles, de las reglas al conteo de cartas\./)).toBeInTheDocument()
     expect(screen.getByText(/Puedes leer cualquier lección cuando quieras/)).toBeInTheDocument()
   })
 
@@ -50,6 +51,19 @@ describe('Pantalla Aprender (academia)', () => {
     expect(screen.getByText(/Ganas a la banca si terminas más cerca de 21/)).toBeInTheDocument()
     expect(screen.getByText(/Un As y una carta de valor 10/)).toBeInTheDocument()
     expect(within(index()).getByRole('link', { name: 'El objetivo' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('pinta las listas del cuerpo de la lección como listas', async () => {
+    loggedIn()
+    renderApp('/aprender/el-valor-de-las-cartas')
+    await lessonTitle()
+
+    const list = within(screen.getByRole('article')).getByRole('list')
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Figuras: valen 10.',
+      'As: vale 1 u 11.',
+    ])
+    expect(screen.getByText('Del 2 al 9 valen lo que marcan.')).toBeInTheDocument()
   })
 
   it('abre una lección directamente por su URL', async () => {

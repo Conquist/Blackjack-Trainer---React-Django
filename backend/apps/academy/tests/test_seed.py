@@ -1,4 +1,4 @@
-"""Comando `seed_academy`: carga el contenido de la academia (6 niveles y 15 lecciones de la maqueta)."""
+"""Comando `seed_academy`: carga el contenido de la academia (7 niveles y 28 lecciones)."""
 
 from io import StringIO
 
@@ -10,10 +10,36 @@ from apps.academy.models import Lesson, Level
 
 pytestmark = pytest.mark.django_db
 
-# Estructura de la maqueta (docs/maqueta/): nivel -> lecciones en orden.
+# Estructura de la academia (maqueta ampliada a 7 niveles): nivel -> lecciones en orden.
 EXPECTED = [
-    ("Reglas del juego", ["El objetivo", "El valor de las cartas", "Cómo juega la banca"]),
-    ("Estrategia básica", ["Qué es la estrategia básica", "Doblar y dividir", "Rendirse"]),
+    (
+        "Reglas del juego",
+        [
+            "El objetivo",
+            "El valor de las cartas",
+            "Cómo juega la banca",
+            "Pedir y plantarse",
+            "Doblar",
+            "Separar",
+            "Rendirse",
+            "El seguro",
+        ],
+    ),
+    (
+        "Variantes del blackjack",
+        [
+            "El número de barajas",
+            "S17 y H17: cuándo se planta la banca",
+            "El pago del blackjack: 3:2 o 6:5",
+            "Doblar, separar y rendirse según la mesa",
+            "La carta oculta: blackjack americano y europeo",
+            "Las reglas de esta mesa",
+        ],
+    ),
+    (
+        "Estrategia básica",
+        ["Qué es la estrategia básica", "Manos duras", "Manos blandas", "Pares: cuándo separar", "Cuándo rendirse"],
+    ),
     ("Gestión del saldo", ["La unidad de apuesta", "La ventaja de la casa"]),
     ("Conteo Hi-Lo", ["Por qué funciona contar", "Los valores Hi-Lo", "El Running Count en la práctica"]),
     ("True Count y apuestas", ["Del Running al True Count", "La rampa de apuestas"]),
@@ -25,9 +51,22 @@ EXPECTED_ILLUSTRATIONS = {
     "El objetivo": "objective-hands",
     "El valor de las cartas": "card-values",
     "Cómo juega la banca": "dealer-flow",
-    "Qué es la estrategia básica": "strategy-grid",
-    "Doblar y dividir": "double-split",
+    "Pedir y plantarse": "hit-stand",
+    "Doblar": "double-down",
+    "Separar": "split-pair",
     "Rendirse": "surrender",
+    "El seguro": "insurance",
+    "El número de barajas": "deck-count",
+    "S17 y H17: cuándo se planta la banca": "soft-17",
+    "El pago del blackjack: 3:2 o 6:5": "payout",
+    "Doblar, separar y rendirse según la mesa": "table-options",
+    "La carta oculta: blackjack americano y europeo": "hole-card",
+    "Las reglas de esta mesa": "house-rules",
+    "Qué es la estrategia básica": "strategy-grid",
+    "Manos duras": "strategy-hard",
+    "Manos blandas": "strategy-soft",
+    "Pares: cuándo separar": "strategy-pairs",
+    "Cuándo rendirse": "surrender-spots",
     "La unidad de apuesta": "bet-unit",
     "La ventaja de la casa": "house-edge",
     "Por qué funciona contar": "rich-shoe",
@@ -38,6 +77,19 @@ EXPECTED_ILLUSTRATIONS = {
     "El seguro con TC +3": "insurance-tc3",
     "16 contra 10": "sixteen-vs-ten",
 }
+
+TOTAL_LESSONS = sum(len(lessons) for _, lessons in EXPECTED)  # 28
+
+# Cada lección se explica con calma: al menos 3 bloques y 600 caracteres de texto.
+MIN_BLOCKS = 3
+MIN_CHARS = 600
+
+
+def block_text(block):
+    """Texto de un bloque del cuerpo: un párrafo (str) o una lista {"type": "list", "items": [...]}."""
+    if isinstance(block, str):
+        return block
+    return " ".join(block["items"])
 
 
 def hilo(rank):
@@ -56,20 +108,20 @@ def seed():
     return out.getvalue()
 
 
-def test_crea_seis_niveles_y_quince_lecciones():
+def test_crea_siete_niveles_y_veintiocho_lecciones():
     seed()
-    assert Level.objects.count() == 6
-    assert Lesson.objects.count() == 15
+    assert Level.objects.count() == 7
+    assert Lesson.objects.count() == TOTAL_LESSONS == 28
 
 
-def test_niveles_y_lecciones_siguen_la_maqueta_en_orden():
+def test_niveles_y_lecciones_siguen_el_temario_en_orden():
     seed()
     actual = [
         (level.title, [lesson.title for lesson in level.lessons.order_by("order")])
         for level in Level.objects.order_by("number")
     ]
     assert actual == EXPECTED
-    assert [lv.number for lv in Level.objects.order_by("number")] == [1, 2, 3, 4, 5, 6]
+    assert [lv.number for lv in Level.objects.order_by("number")] == [1, 2, 3, 4, 5, 6, 7]
 
 
 def test_el_orden_de_las_lecciones_es_consecutivo_en_cada_nivel():
@@ -79,13 +131,33 @@ def test_el_orden_de_las_lecciones_es_consecutivo_en_cada_nivel():
         assert orders == list(range(1, len(orders) + 1)), level.title
 
 
-def test_cada_leccion_tiene_texto_minutos_e_ilustracion():
+def test_cada_leccion_tiene_minutos_e_ilustracion():
     seed()
     for lesson in Lesson.objects.all():
-        assert len(lesson.body) >= 1, lesson.title
-        assert all(isinstance(p, str) and p.strip() for p in lesson.body), lesson.title
         assert lesson.reading_minutes >= 1
         assert lesson.illustration == EXPECTED_ILLUSTRATIONS[lesson.title]
+
+
+def test_los_bloques_del_cuerpo_son_parrafos_o_listas_validas():
+    seed()
+    for lesson in Lesson.objects.all():
+        for block in lesson.body:
+            if isinstance(block, str):
+                assert block.strip(), lesson.title
+            else:
+                assert set(block) == {"type", "items"}, lesson.title
+                assert block["type"] == "list", lesson.title
+                assert len(block["items"]) >= 2, lesson.title
+                assert all(isinstance(i, str) and i.strip() for i in block["items"]), lesson.title
+
+
+def test_cada_leccion_se_explica_con_detalle():
+    seed()
+    for lesson in Lesson.objects.all():
+        assert len(lesson.body) >= MIN_BLOCKS, lesson.title
+        assert isinstance(lesson.body[0], str), f"{lesson.title}: debe empezar con un párrafo"
+        chars = sum(len(block_text(b)) for b in lesson.body)
+        assert chars >= MIN_CHARS, f"{lesson.title}: {chars} caracteres"
 
 
 def test_slugs_validos_y_unicos():
@@ -94,7 +166,7 @@ def test_slugs_validos_y_unicos():
     for slug in slugs:
         assert slug == slugify(slug)
     lesson_slugs = list(Lesson.objects.values_list("slug", flat=True))
-    assert len(set(lesson_slugs)) == 15
+    assert len(set(lesson_slugs)) == TOTAL_LESSONS
 
 
 def test_solo_los_valores_hilo_tiene_test():
@@ -120,8 +192,8 @@ def test_el_test_hilo_es_coherente_y_su_respuesta_es_correcta():
 def test_ejecutarlo_dos_veces_no_duplica_nada():
     seed()
     seed()
-    assert Level.objects.count() == 6
-    assert Lesson.objects.count() == 15
+    assert Level.objects.count() == 7
+    assert Lesson.objects.count() == TOTAL_LESSONS
 
 
 def test_volver_a_ejecutarlo_restaura_el_contenido_editado():
@@ -135,8 +207,8 @@ def test_volver_a_ejecutarlo_restaura_el_contenido_editado():
     lesson.refresh_from_db()
     assert lesson.title == "El objetivo"
     assert lesson.body
-    assert Lesson.objects.count() == 15
+    assert Lesson.objects.count() == TOTAL_LESSONS
 
 
 def test_informa_de_lo_cargado():
-    assert "6 niveles y 15 lecciones" in seed()
+    assert "7 niveles y 28 lecciones" in seed()

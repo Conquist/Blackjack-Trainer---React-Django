@@ -12,12 +12,14 @@ export interface FakeQuiz {
   explanation_ko: string
 }
 
+export type FakeBlock = string | { type: 'list'; items: string[] }
+
 export interface FakeLesson {
   slug: string
   title: string
   order: number
   reading_minutes: number
-  body: string[]
+  body: FakeBlock[]
   illustration: string
   quiz: FakeQuiz | null
 }
@@ -61,7 +63,10 @@ export const academyFixture = (): FakeLevel[] => [
         title: 'El valor de las cartas',
         order: 2,
         reading_minutes: 3,
-        body: ['Del 2 al 9 valen lo que marcan.'],
+        body: [
+          'Del 2 al 9 valen lo que marcan.',
+          { type: 'list', items: ['Figuras: valen 10.', 'As: vale 1 u 11.'] },
+        ],
         illustration: 'card-values',
         quiz: null,
       },

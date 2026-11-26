@@ -7,9 +7,22 @@ const SEEDED_KEYS = [
   'objective-hands',
   'card-values',
   'dealer-flow',
-  'strategy-grid',
-  'double-split',
+  'hit-stand',
+  'double-down',
+  'split-pair',
   'surrender',
+  'insurance',
+  'deck-count',
+  'soft-17',
+  'payout',
+  'table-options',
+  'hole-card',
+  'house-rules',
+  'strategy-grid',
+  'strategy-hard',
+  'strategy-soft',
+  'strategy-pairs',
+  'surrender-spots',
   'bet-unit',
   'house-edge',
   'rich-shoe',
@@ -69,12 +82,119 @@ describe('Ilustraciones de la academia', () => {
     const steps = screen.getAllByTestId('tally-rc').map((s) => s.textContent)
     expect(steps).toEqual(['−1', '0', '0', '+1', '0', '+1', '+2'])
   })
+})
 
-  it('"strategy-grid" incluye la leyenda de jugadas', () => {
+/*
+ * Estrategia básica para 6 barajas, S17, blackjack 3:2, doblar con dos cartas cualesquiera,
+ * doblar tras separar y rendición tardía (las reglas por defecto de apps/game/rules.py).
+ * Columnas: carta visible de la banca 2, 3, 4, 5, 6, 7, 8, 9, 10, A.
+ */
+const row = (header: string, moves: string) => [header, ...moves.split(' ')]
+const HARD = [
+  row('5–8', 'P P P P P P P P P P'),
+  row('9', 'P D D D D P P P P P'),
+  row('10', 'D D D D D D D D P P'),
+  row('11', 'D D D D D D D D D P'),
+  row('12', 'P P Pl Pl Pl P P P P P'),
+  row('13', 'Pl Pl Pl Pl Pl P P P P P'),
+  row('14', 'Pl Pl Pl Pl Pl P P P P P'),
+  row('15', 'Pl Pl Pl Pl Pl P P P R P'),
+  row('16', 'Pl Pl Pl Pl Pl P P R R R'),
+  row('17–20', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl'),
+]
+const SOFT = [
+  row('A,2', 'P P P D D P P P P P'),
+  row('A,3', 'P P P D D P P P P P'),
+  row('A,4', 'P P D D D P P P P P'),
+  row('A,5', 'P P D D D P P P P P'),
+  row('A,6', 'P D D D D P P P P P'),
+  row('A,7', 'Pl Dp Dp Dp Dp Pl Pl P P P'),
+  row('A,8', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl'),
+  row('A,9', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl'),
+]
+const PAIRS = [
+  row('2,2', 'S S S S S S P P P P'),
+  row('3,3', 'S S S S S S P P P P'),
+  row('4,4', 'P P P S S P P P P P'),
+  row('5,5', 'D D D D D D D D P P'),
+  row('6,6', 'S S S S S P P P P P'),
+  row('7,7', 'S S S S S S P P P P'),
+  row('8,8', 'S S S S S S S S S S'),
+  row('9,9', 'S S S S S Pl S S Pl Pl'),
+  row('10,10', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl'),
+  row('A,A', 'S S S S S S S S S S'),
+]
+const UPCARDS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A']
+
+function readTable(table: HTMLElement) {
+  return within(table)
+    .getAllByRole('row')
+    .filter((r) => within(r).queryByRole('rowheader'))
+    .map((r) => [
+      within(r).getByRole('rowheader').textContent,
+      ...within(r).getAllByRole('cell').map((c) => c.textContent),
+    ])
+}
+
+describe('Tabla de estrategia básica', () => {
+  it('"strategy-grid" tiene la tabla entera: duras, blandas y pares', () => {
     render(<Illustration name="strategy-grid" />)
 
-    for (const text of ['Pedir', 'Plantarse', 'Doblar', 'Rendirse']) {
-      expect(screen.getByText(text, { exact: false })).toBeInTheDocument()
+    const tables = screen.getAllByRole('table')
+    expect(tables.map((t) => t.querySelector('caption')?.textContent)).toEqual([
+      'Manos duras',
+      'Manos blandas',
+      'Pares',
+    ])
+    for (const t of tables) {
+      expect(within(t).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(UPCARDS)
     }
+    expect(readTable(screen.getByRole('table', { name: 'Manos duras' }))).toEqual(HARD)
+    expect(readTable(screen.getByRole('table', { name: 'Manos blandas' }))).toEqual(SOFT)
+    expect(readTable(screen.getByRole('table', { name: 'Pares' }))).toEqual(PAIRS)
+  })
+
+  it('deja claro para qué variante del blackjack es', () => {
+    render(<Illustration name="strategy-grid" />)
+
+    const variant = screen.getByText(/^Tabla para:/)
+    for (const rule of [
+      '6 barajas',
+      'la banca se planta con 17 blando (S17)',
+      'blackjack 3:2',
+      'doblar con dos cartas cualesquiera',
+      'doblar tras separar',
+      'rendición tardía',
+      'la banca mira si tiene blackjack',
+    ]) {
+      expect(variant).toHaveTextContent(rule)
+    }
+  })
+
+  it('explica cada jugada en la leyenda', () => {
+    render(<Illustration name="strategy-grid" />)
+
+    const legend = screen.getByRole('list', { name: 'Leyenda' })
+    expect(within(legend).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'P Pedir',
+      'Pl Plantarse',
+      'D Doblar (si no se puede, pedir)',
+      'Dp Doblar (si no se puede, plantarse)',
+      'S Separar',
+      'R Rendirse (si no se puede, pedir)',
+    ])
+  })
+
+  it.each([
+    ['strategy-hard', 'Manos duras', HARD],
+    ['strategy-soft', 'Manos blandas', SOFT],
+    ['strategy-pairs', 'Pares', PAIRS],
+  ])('"%s" muestra solo su bloque, con la variante y la leyenda', (key, name, rows) => {
+    render(<Illustration name={key} />)
+
+    expect(screen.getAllByRole('table')).toHaveLength(1)
+    expect(readTable(screen.getByRole('table', { name }))).toEqual(rows)
+    expect(screen.getByText(/^Tabla para:/)).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Leyenda' })).toBeInTheDocument()
   })
 })

@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from apps.academy.content import LEVELS as ACADEMY
+
 pytestmark = pytest.mark.docker
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -140,5 +142,5 @@ def test_la_academia_viene_cargada_al_arrancar():
     status, _, body = get(f"{FRONTEND_URL}/api/academy/levels/")
     assert status == 200
     levels = json.loads(body)
-    assert len(levels) == 6
-    assert sum(len(lv["lessons"]) for lv in levels) == 15
+    assert len(levels) == len(ACADEMY)
+    assert sum(len(lv["lessons"]) for lv in levels) == sum(len(lv["lessons"]) for lv in ACADEMY)

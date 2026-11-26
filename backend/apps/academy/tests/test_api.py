@@ -6,6 +6,7 @@ import pytest
 from django.core.management import call_command
 from rest_framework.test import APIClient
 
+from apps.academy.content import LEVELS as LEVELS_CONTENT
 from apps.academy.models import Lesson, Level
 
 pytestmark = pytest.mark.django_db
@@ -89,11 +90,11 @@ class TestLevelIndex:
         with django_assert_max_num_queries(3):
             assert len(client.get(LEVELS).json()) == 6
 
-    def test_con_el_contenido_real_devuelve_6_niveles_y_15_lecciones(self, client):
+    def test_con_el_contenido_real_devuelve_todo_el_temario(self, client):
         call_command("seed_academy", stdout=StringIO())
         data = client.get(LEVELS).json()
-        assert len(data) == 6
-        assert sum(len(lv["lessons"]) for lv in data) == 15
+        assert len(data) == len(LEVELS_CONTENT)
+        assert sum(len(lv["lessons"]) for lv in data) == sum(len(lv["lessons"]) for lv in LEVELS_CONTENT)
 
     def test_no_admite_escritura(self, client, user):
         client.force_authenticate(user)
@@ -105,6 +106,11 @@ class TestLevelIndex:
 
 
 class TestLessonDetail:
+    def test_el_cuerpo_admite_parrafos_y_listas(self, client):
+        body = ["Párrafo.", {"type": "list", "items": ["Uno.", "Dos."]}]
+        make_lesson(make_level(1), 1, body=body)
+        assert client.get(lesson_url("leccion-1-1")).json()["body"] == body
+
     def test_devuelve_la_leccion_completa(self, client):
         level = make_level(4, "Conteo Hi-Lo")
         quiz = {

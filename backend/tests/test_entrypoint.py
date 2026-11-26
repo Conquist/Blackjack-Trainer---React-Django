@@ -9,6 +9,8 @@ from pathlib import Path
 
 from django.db.migrations.loader import MigrationLoader
 
+from apps.academy.content import LEVELS as ACADEMY
+
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 ENTRYPOINT = BACKEND_DIR / "docker" / "entrypoint.sh"
 
@@ -89,6 +91,10 @@ def test_si_la_migracion_falla_no_ejecuta_el_comando(tmp_path):
     assert "comando-ejecutado" not in result.stdout
 
 
+# Lo que debe quedar en la BD tras arrancar: todo el temario de apps/academy/content.py.
+ACADEMIA_COMPLETA = (len(ACADEMY), sum(len(lv["lessons"]) for lv in ACADEMY))
+
+
 def contar_contenido_academia(db_path):
     with sqlite3.connect(db_path) as conn:
         niveles = conn.execute("SELECT COUNT(*) FROM academy_level").fetchone()[0]
@@ -101,7 +107,7 @@ def test_carga_el_contenido_de_la_academia(tmp_path):
     result = run_entrypoint(db_path, "true", cwd=tmp_path)
 
     assert result.returncode == 0, result.stderr
-    assert contar_contenido_academia(db_path) == (6, 15)
+    assert contar_contenido_academia(db_path) == ACADEMIA_COMPLETA
 
 
 def test_arrancar_dos_veces_no_duplica_la_academia(tmp_path):
@@ -110,4 +116,4 @@ def test_arrancar_dos_veces_no_duplica_la_academia(tmp_path):
     segundo = run_entrypoint(db_path, "true", cwd=tmp_path)
 
     assert segundo.returncode == 0, segundo.stderr
-    assert contar_contenido_academia(db_path) == (6, 15)
+    assert contar_contenido_academia(db_path) == ACADEMIA_COMPLETA
