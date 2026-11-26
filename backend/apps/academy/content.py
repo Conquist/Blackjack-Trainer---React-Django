@@ -361,6 +361,31 @@ LEVELS = [
                     "lecciones te avisan siempre de qué cambia cuando una regla es distinta.",
                 ],
             },
+            {
+                "slug": "probabilidades-segun-el-numero-de-barajas",
+                "title": "Probabilidades según el número de barajas",
+                "reading_minutes": 4,
+                "illustration": "deck-odds",
+                "body": [
+                    "Con menos barajas, cada carta que sale cambia más lo que queda en el zapato, y eso favorece "
+                    "al jugador justo en las jugadas que más pagan: el blackjack y los dobles.",
+                    "La probabilidad de que te salga un blackjack en las dos primeras cartas baja un poco con "
+                    "cada baraja que se añade:",
+                    bullet(
+                        "1 baraja: 4,83 %.",
+                        "2 barajas: 4,78 %.",
+                        "4 barajas: 4,76 %.",
+                        "6 y 8 barajas: 4,75 %.",
+                    ),
+                    "El motivo: si tu primera carta es un As, con una sola baraja quedan 16 cartas de valor 10 "
+                    "entre 51 (un 31,4 %); con 8 barajas quedan 128 entre 415 (un 30,8 %). Es poca diferencia, "
+                    "pero se repite en cada mano.",
+                    "La ventaja de la casa sube con el número de barajas: del 0,01 % con 1 baraja al 0,34 % con "
+                    "2, el 0,50 % con 4, el 0,55 % con 6 y el 0,58 % con 8. Son cifras de Wizard of Odds con H17, "
+                    "blackjack 3:2, doblar tras separar y sin rendición; con S17, como en esta plataforma, todas "
+                    "bajan unos 0,2 puntos.",
+                ],
+            },
         ],
     },
     # ------------------------------------------------------------------ 3

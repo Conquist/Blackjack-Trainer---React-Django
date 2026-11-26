@@ -79,6 +79,44 @@ function RuleList({ rows }: { rows: [rule: string, value: string, good?: boolean
   )
 }
 
+// Wizard of Odds: H17, blackjack 3:2, doblar tras separar, sin rendición.
+const DECK_ODDS: [decks: string, blackjack: string, edge: string][] = [
+  ['1', '4,83 %', '0,01 %'],
+  ['2', '4,78 %', '0,34 %'],
+  ['4', '4,76 %', '0,50 %'],
+  ['6', '4,75 %', '0,55 %'],
+  ['8', '4,75 %', '0,58 %'],
+]
+
+function DeckOdds() {
+  return (
+    <div className="grid justify-items-center gap-3">
+      <table className="border-separate border-spacing-x-5 border-spacing-y-1.5 text-[0.9rem]">
+        <caption className="pb-1 text-[0.8rem] font-semibold">Según el número de barajas</caption>
+        <thead>
+          <tr className="text-[0.78rem] opacity-75">
+            <th scope="col">Barajas</th>
+            <th scope="col">Te sale blackjack</th>
+            <th scope="col">Ventaja de la casa</th>
+          </tr>
+        </thead>
+        <tbody className="num text-center">
+          {DECK_ODDS.map(([decks, bj, edge]) => (
+            <tr key={decks}>
+              <th scope="row" className="font-bold text-felt">{decks}</th>
+              <td>{bj}</td>
+              <td>{edge}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-center text-[0.76rem] opacity-75">
+        Con H17, blackjack 3:2, doblar tras separar y sin rendición (Wizard of Odds). Con S17, la ventaja baja unos 0,2 puntos.
+      </p>
+    </div>
+  )
+}
+
 const Back = ({ rank, suit }: { rank: string; suit: '♠' | '♥' | '♦' | '♣' }) => (
   <div className="flex gap-2"><Card rank={rank} suit={suit} /><CardBack /></div>
 )
@@ -277,6 +315,11 @@ const ILLUSTRATIONS: Record<string, { label: string; render: () => ReactNode; wi
         ]}
       />
     ),
+  },
+  'deck-odds': {
+    label: 'Probabilidad de blackjack y ventaja de la casa con 1, 2, 4, 6 y 8 barajas',
+    render: () => <DeckOdds />,
+    wide: true,
   },
   'strategy-grid': {
     label: 'Tabla completa de estrategia básica: manos duras, manos blandas y pares según la carta de la banca',
