@@ -1,0 +1,38 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { api } from '../api/client'
+import type { LoginPayload, RegisterPayload } from '../api/types'
+import { AuthContext, type AuthState } from './context'
+
+/** Guarda el usuario de la sesión. Al montar pregunta a /me si ya hay una sesión abierta. */
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AuthState>({ status: 'loading', user: null })
+
+  useEffect(() => {
+    let active = true
+    api.auth
+      .me()
+      .then((user) => active && setState({ status: 'authenticated', user }))
+      .catch(() => active && setState({ status: 'anonymous', user: null }))
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const login = useCallback(async (payload: LoginPayload) => {
+    const user = await api.auth.login(payload)
+    setState({ status: 'authenticated', user })
+  }, [])
+
+  const register = useCallback(async (payload: RegisterPayload) => {
+    const user = await api.auth.register(payload)
+    setState({ status: 'authenticated', user })
+  }, [])
+
+  const logout = useCallback(async () => {
+    await api.auth.logout()
+    setState({ status: 'anonymous', user: null })
+  }, [])
+
+  const value = useMemo(() => ({ ...state, login, register, logout }), [state, login, register, logout])
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}

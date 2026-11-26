@@ -1,9 +1,11 @@
 import { NavLink } from 'react-router-dom'
+import { useLogout } from '../../auth/useLogout'
 import { Brand } from './Brand'
 import { navItems } from './navItems'
 
 /** Barra lateral fija en escritorio; barra de pestañas inferior en móvil (< 900px). */
 export function Sidebar() {
+  const logout = useLogout()
   return (
     <aside
       className="fixed inset-x-0 bottom-0 z-10 flex bg-surface px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] shadow-[0_-2px_16px_rgba(0,0,0,.3)]
@@ -34,7 +36,13 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <p className="mt-auto hidden px-3 text-[0.78rem] text-muted min-[900px]:block">Saldo virtual, sin dinero real.</p>
+      <p className="mt-auto hidden px-3 text-[0.78rem] text-muted min-[900px]:block">
+        Saldo virtual, sin dinero real.
+        <br />
+        <button type="button" onClick={logout} className="hover:text-ink hover:underline">
+          Cerrar sesión
+        </button>
+      </p>
     </aside>
   )
 }

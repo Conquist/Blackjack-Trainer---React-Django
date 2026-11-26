@@ -1,15 +1,74 @@
-import type { HealthResponse, PillarStatus, TableRules } from './types'
+import type {
+  FieldErrors,
+  HealthResponse,
+  LoginPayload,
+  PillarStatus,
+  RegisterPayload,
+  TableRules,
+  User,
+} from './types'
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api'
+// Por defecto, mismo origen: en desarrollo el proxy de Vite y en Docker nginx llevan /api a Django.
+const API_URL = import.meta.env.VITE_API_URL ?? '/api'
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { headers: { Accept: 'application/json' } })
-  if (!res.ok) throw new Error(`Error ${res.status} al llamar a ${path}`)
-  return res.json() as Promise<T>
+/** Error de la API con su código HTTP y, si los hay, los mensajes de validación por campo. */
+export class ApiError extends Error {
+  readonly status: number
+  readonly fields: FieldErrors
+
+  constructor(status: number, body: unknown) {
+    const fields = body && typeof body === 'object' && !('detail' in body) ? (body as FieldErrors) : {}
+    const detail =
+      body && typeof body === 'object' && 'detail' in body ? String((body as { detail: unknown }).detail) : null
+    super(detail ?? `Error ${status} en la API`)
+    this.name = 'ApiError'
+    this.status = status
+    this.fields = fields
+  }
 }
+
+function readCookie(name: string): string | null {
+  const match = document.cookie.split('; ').find((c) => c.startsWith(`${name}=`))
+  return match ? decodeURIComponent(match.slice(name.length + 1)) : null
+}
+
+/** Devuelve el token CSRF de la cookie; si aún no existe, se lo pide a Django. */
+async function csrfToken(): Promise<string> {
+  const existing = readCookie('csrftoken')
+  if (existing) return existing
+  await request('GET', '/users/csrf/')
+  return readCookie('csrftoken') ?? ''
+}
+
+async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (method !== 'GET') {
+    headers['Content-Type'] = 'application/json'
+    headers['X-CSRFToken'] = await csrfToken()
+  }
+  const res = await fetch(`${API_URL}${path}`, {
+    method,
+    headers,
+    credentials: 'include',
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const text = await res.text()
+  const data: unknown = text ? JSON.parse(text) : undefined
+  if (!res.ok) throw new ApiError(res.status, data)
+  return data as T
+}
+
+const get = <T>(path: string) => request<T>('GET', path)
+const post = <T>(path: string, body?: unknown) => request<T>('POST', path, body)
 
 export const api = {
   health: () => get<HealthResponse>('/health/'),
+  auth: {
+    me: () => get<User>('/users/me/'),
+    login: (payload: LoginPayload) => post<User>('/users/login/', payload),
+    register: (payload: RegisterPayload) => post<User>('/users/register/', payload),
+    logout: () => post<void>('/users/logout/'),
+  },
   game: {
     defaultRules: () => get<TableRules>('/game/rules/'),
   },
