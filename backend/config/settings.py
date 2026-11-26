@@ -146,13 +146,26 @@ MAILERS = {
 # Usuario personalizado (definido desde el inicio para poder ampliarlo sin migraciones dolorosas)
 AUTH_USER_MODEL = "users.User"
 
+# Autenticación por sesión de Django: se entra con usuario o email.
+AUTHENTICATION_BACKENDS = ["apps.users.backends.EmailOrUsernameBackend"]
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30  # "Recordarme": 30 días
+CSRF_COOKIE_SAMESITE = "Lax"
+# El frontend lee la cookie csrftoken para enviarla en X-CSRFToken.
+CSRF_COOKIE_HTTPONLY = False
+
 # Django REST Framework
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer", "rest_framework.renderers.BrowsableAPIRenderer"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.users.authentication.SessionAuthentication401"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
 }
 
-# CORS: el frontend de Vite corre en el puerto 5173 durante el desarrollo
+# CORS: el frontend de Vite corre en el puerto 5173 durante el desarrollo. Normalmente usa el
+# proxy de Vite (mismo origen); si se apunta VITE_API_URL al backend, hacen falta credenciales.
 CORS_ALLOWED_ORIGINS = os.environ.get(
     "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",")
+CORS_ALLOW_CREDENTIALS = True
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS

@@ -1,3 +1,61 @@
-from django.shortcuts import render
+from django.contrib.auth import login, logout
+from django.views.decorators.csrf import ensure_csrf_cookie
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-# Create your views here.
+from .authentication import SessionAuthentication401
+from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
+
+
+class CsrfProtectedAnonymousView(APIView):
+    """DRF solo comprueba el CSRF de usuarios ya autenticados. Login y registro también
+    escriben la sesión, así que lo exigimos siempre."""
+
+    def initial(self, request, *args, **kwargs):
+        SessionAuthentication401().enforce_csrf(request)
+        super().initial(request, *args, **kwargs)
+
+
+@ensure_csrf_cookie
+@api_view(["GET"])
+def csrf(request):
+    """Entrega la cookie `csrftoken` que el frontend reenvía en la cabecera X-CSRFToken."""
+    return Response({"detail": "ok"})
+
+
+class RegisterView(CsrfProtectedAnonymousView):
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        login(request, user)
+        return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
+
+
+class LoginView(CsrfProtectedAnonymousView):
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data["user"]
+        login(request, user)
+        # Sin "Recordarme" la sesión caduca al cerrar el navegador.
+        request.session.set_expiry(None if serializer.validated_data["remember"] else 0)
+        return Response(UserSerializer(user).data)
+
+
+class LogoutView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        logout(request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(UserSerializer(request.user).data)
