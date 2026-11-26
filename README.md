@@ -166,6 +166,11 @@ Si cambias un modelo: `python manage.py makemigrations`, `python manage.py migra
 | Método | URL | Descripción |
 |---|---|---|
 | GET | `/api/health/` | Comprueba que la API responde |
+| GET | `/api/users/csrf/` | Entrega la cookie `csrftoken` |
+| POST | `/api/users/register/` | Registro (usuario, email, contraseña, nivel, `accept_terms`); inicia sesión |
+| POST | `/api/users/login/` | Login con usuario o email; `remember: false` caduca al cerrar el navegador |
+| POST | `/api/users/logout/` | Cierra la sesión (requiere sesión) |
+| GET | `/api/users/me/` | Usuario actual y saldo (401 sin sesión) |
 | GET | `/api/game/rules/` | Reglas de mesa por defecto |
 | GET | `/api/academy/` | Estado del pilar Aprender (provisional) |
 | GET | `/api/training/` | Estado del pilar Entrenar (provisional) |
@@ -177,7 +182,7 @@ Si cambias un modelo: `python manage.py makemigrations`, `python manage.py migra
 Los valores por defecto sirven para desarrollo local. Para cambiarlos:
 
 - **Backend:** variables de entorno descritas en `backend/.env.example` (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `DJANGO_DB_PATH`).
-- **Frontend:** copia `frontend/.env.example` a `frontend/.env` y ajusta `VITE_API_URL` (por defecto `http://localhost:8000/api`).
+- **Frontend:** por defecto llama a `/api` en el mismo origen (el proxy de Vite lo lleva a `http://localhost:8000`), así la cookie de sesión y el CSRF funcionan igual que en Docker. Solo si necesitas otra URL, copia `frontend/.env.example` a `frontend/.env` y ajusta `VITE_API_URL`.
 
 ## Comandos útiles
 
@@ -189,6 +194,7 @@ python manage.py export_schema   # regenera docs/schema.sql tras migrar
 python manage.py makemigrations  # tras cambiar modelos
 
 # Frontend
+npm test                         # tests (Vitest + Testing Library)
 npm run build                    # comprobación de tipos + build de producción
 npm run lint                     # oxlint
 ```
