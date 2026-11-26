@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blackjack Trainer · Plantillas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+body{margin:0} img{max-width:100%} [hidden]{display:none!important}
+
+/* Layout: app oscura tipo casino online: barra lateral fija + cabecera con saldo; en móvil la barra pasa a pestañas inferiores */
+:root{
+  --bg:#0f1b24; --surface:#172631; --surface-2:#213441; --line:#2c4352;
+  --ink:#ffffff; --muted:#8fa5b4;
+  --felt:#1fe06a; --felt-deep:#0a1620; --felt-ink:#eef4f8; --on-accent:#04210f;
+  --table:#163042; --table-deep:#0b1822;
+  --chip:#ff4d5e; --gold:#ffc23d; --good:#1fe06a; --warn:#ffb020; --bad:#ff5468;
+  --accent:var(--felt);
+  --f-display:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r:8px; --side:232px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+h1,h2,h3{font-family:var(--f-display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.7rem,3.4vw,2.4rem);font-weight:800;letter-spacing:-.025em}
+h2{font-size:1.5rem;font-weight:700}
+h3{font-size:1.08rem;font-weight:700}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;font-weight:600;color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+
+/* Shell */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+aside.sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--side);background:var(--surface);padding:calc(16px + env(safe-area-inset-top,0px)) 12px 16px calc(12px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:20px;z-index:6;box-shadow:2px 0 16px rgba(0,0,0,.25)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;text-decoration:none;color:var(--ink);white-space:nowrap;padding:4px 8px;letter-spacing:-.01em}
+.brand-mark{width:32px;height:32px;border-radius:8px;background:var(--felt);display:grid;place-items:center;color:var(--on-accent);font-family:var(--f-mono);font-size:.82rem;font-weight:700}
+nav.main{display:grid;gap:2px}
+nav.main .grp{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;padding:14px 12px 6px}
+nav.main a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;white-space:nowrap}
+nav.main a svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.main a:hover{background:var(--surface-2);color:var(--ink)}
+nav.main a[aria-current="page"]{background:var(--surface-2);color:var(--ink)}
+nav.main a[aria-current="page"] svg{stroke:var(--felt)}
+.side-foot{margin-top:auto;font-size:.78rem;color:var(--muted);padding:0 12px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.top .wrap{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px}
+.top .mobile-brand{display:none;margin-right:auto}
+.wallet{display:flex;align-items:stretch;border-radius:8px;overflow:hidden;background:var(--bg)}
+.balance{display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:700;padding:9px 14px}
+.wallet .btn{border-radius:0;border:none}
+.chip-dot{width:14px;height:14px;border-radius:50%;background:var(--chip);box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 4px var(--chip)}
+.avatar{position:absolute;right:max(16px,env(safe-area-inset-right,0px));width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.shell{margin-left:var(--side)}
+@media (max-width:900px){
+  .shell{margin-left:0;padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  aside.sidebar{top:auto;width:auto;right:0;flex-direction:row;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));box-shadow:0 -2px 16px rgba(0,0,0,.3)}
+  aside.sidebar .brand,.side-foot,nav.main .grp,nav.main a.desk{display:none}
+  nav.main{grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
+  nav.main a{flex-direction:column;gap:3px;font-size:.68rem;padding:7px 4px}
+  .top .wrap{justify-content:flex-end}
+  .top .mobile-brand{display:flex}
+  .avatar{position:static}
+  .balance .lbl{display:none}
+}
+main{padding-block:28px 64px}
+.wrap{max-width:1180px}
+section.view{display:grid;gap:28px}
+.view-head{display:grid;gap:8px}
+.view-head p{max-width:62ch;color:var(--muted)}
+
+/* Componentes */
+.btn{appearance:none;border:1px solid transparent;background:var(--surface-2);color:var(--ink);font:600 .92rem var(--f-body);padding:10px 16px;border-radius:8px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:#2b4250}
+.btn.primary{background:var(--felt);border-color:var(--felt);color:var(--on-accent);font-weight:700}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid transparent;border-radius:var(--r);padding:20px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.pill.good{color:var(--good)} .pill.warn{color:var(--warn)} .pill.bad{color:var(--bad)}
+.tag-example{font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);border:1px dashed var(--warn);padding:2px 7px;border-radius:5px}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--felt);border-radius:99px}
+
+/* Cartas */
+.card{width:64px;aspect-ratio:5/7;max-width:100%;border-radius:7px;background:#fdfdfb;border:1px solid #cfd4cf;color:#1b1b1b;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.25);font-family:var(--f-display);font-weight:700;flex:none}
+.card .r{position:absolute;top:5px;left:7px;font-size:1.05rem;line-height:1}
+.card .s{position:absolute;inset:0;display:grid;place-items:center;font-size:1.7rem}
+.card.red{color:#c0392b}
+.card.back{background:repeating-linear-gradient(45deg,#7b1e17 0 6px,#962a21 6px 12px);border:3px solid #fdfdfb}
+.card.big{width:96px}
+.card.big .r{font-size:1.4rem;top:7px;left:9px} .card.big .s{font-size:2.6rem}
+.hand{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Inicio */
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero p.lead{font-size:1.08rem;color:var(--muted);max-width:52ch;margin-top:12px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.hero-felt{background:radial-gradient(120% 90% at 50% 0%,var(--table),var(--table-deep));box-shadow:inset 0 0 0 1px rgba(31,224,106,.18);border-radius:16px;padding:28px;display:grid;gap:14px;color:var(--felt-ink);min-height:220px}
+.hero-felt .hand .card{transform:rotate(-4deg)} .hero-felt .hand .card+.card{transform:rotate(5deg)}
+.hero-felt .q{font-family:var(--f-display);font-size:1.2rem;font-weight:700}
+@media (max-width:820px){.hero{grid-template-columns:1fr}}
+.pillar{display:grid;gap:10px;text-decoration:none;color:inherit;transition:border-color .15s}
+.pillar:hover{border-color:var(--felt)}
+.pillar .num{font-family:var(--f-mono);font-size:.78rem;color:var(--felt);font-weight:700}
+.pillar p{color:var(--muted);font-size:.92rem}
+
+/* Mesa */
+.table-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+@media (max-width:900px){.table-layout{grid-template-columns:1fr}}
+.felt{background:radial-gradient(130% 100% at 50% -10%,var(--table),var(--table-deep));box-shadow:inset 0 0 0 1px var(--line);border-radius:22px 22px 120px 120px / 22px 22px 60px 60px;color:var(--felt-ink);padding:28px 24px 40px;display:grid;gap:26px;justify-items:center;position:relative;overflow:hidden}
+.felt .arc{font-family:var(--f-display);font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;opacity:.65;text-align:center}
+.felt .zone{display:grid;gap:10px;justify-items:center}
+.total{font-family:var(--f-mono);background:rgba(0,0,0,.35);padding:3px 10px;border-radius:99px;font-size:.85rem}
+.bet-spot{width:72px;height:72px;border-radius:50%;border:2px dashed rgba(234,243,238,.5);display:grid;place-items:center;font-family:var(--f-mono);font-weight:700}
+.chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.chipbtn{width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;font:700 .8rem var(--f-mono);color:#fff;background:var(--c);box-shadow:inset 0 0 0 4px rgba(255,255,255,.85),inset 0 0 0 7px var(--c),0 2px 4px rgba(0,0,0,.3)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.actions .btn{background:var(--surface-2);color:var(--felt-ink);min-width:96px;justify-content:center}
+.actions .btn:hover{background:#2b4250}
+
+.feedback{min-height:48px;max-width:460px;text-align:center;font-size:.92rem;padding:10px 14px;border-radius:10px;background:rgba(0,0,0,.28)}
+.side{display:grid;gap:16px}
+.rules dl{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin:12px 0 0;font-size:.9rem}
+.rules dt{color:var(--muted)} .rules dd{margin:0;font-weight:600;text-align:right}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.9rem;padding:6px 0}
+.toggle input{width:18px;height:18px;accent-color:var(--felt)}
+.count-hud{position:absolute;top:14px;right:14px;font-family:var(--f-mono);font-size:.78rem;background:rgba(0,0,0,.35);padding:6px 10px;border-radius:8px;text-align:right}
+
+/* Academia */
+.academy{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.academy{grid-template-columns:1fr}}
+.levels{display:grid;gap:14px;padding:14px;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
+@media (max-width:900px){.levels{position:static;max-height:none}}
+.lvl-g{display:grid;gap:2px}
+.lvl-g h4{margin:0 0 4px;display:flex;align-items:center;gap:10px;font-size:.9rem}
+.lvl-g h4 .n{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font:700 .75rem var(--f-mono);background:var(--surface-2);color:var(--felt)}
+.les{padding:7px 10px 7px 34px;border-radius:6px;cursor:pointer;border:none;background:none;text-align:left;font:inherit;font-size:.88rem;color:var(--muted)}
+.les:hover{background:var(--surface-2);color:var(--ink)}
+.les.active{background:var(--surface-2);color:var(--ink);box-shadow:inset 3px 0 0 var(--felt)}
+.illus{background:radial-gradient(130% 100% at 50% 0%,var(--table),var(--table-deep));border-radius:12px;padding:24px 18px;display:flex;flex-wrap:wrap;gap:22px;justify-content:center;align-items:flex-end;color:var(--felt-ink);overflow-x:auto}
+.illus figure{margin:0;display:grid;gap:8px;justify-items:center;text-align:center}
+.illus figcaption{font-size:.82rem;opacity:.85;max-width:24ch}
+.illus .big-n{font:700 2rem var(--f-mono)}
+.illus .ok{color:var(--good)} .illus .ko{color:var(--bad)}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.flow span{background:rgba(0,0,0,.3);padding:10px 14px;border-radius:8px;font-weight:600;font-size:.9rem}
+.flow b{color:var(--felt)}
+.strat{display:grid;grid-template-columns:40px repeat(10,28px);gap:3px;font:700 .72rem var(--f-mono)}
+.strat div{height:26px;display:grid;place-items:center;border-radius:4px}
+.strat .h{opacity:.7} .strat .P{background:#c9405a;color:#fff} .strat .S{background:#2c8f5a;color:#fff} .strat .D{background:#d9a227;color:#1b1b1b} .strat .R{background:#5a6f80;color:#fff}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.78rem;justify-content:center;width:100%}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.hbars{display:grid;gap:10px;width:min(100%,440px)}
+.hbars .row{display:grid;grid-template-columns:minmax(0,150px) 1fr 64px;gap:10px;align-items:center;font-size:.85rem}
+.hbars .trk{height:14px;background:rgba(0,0,0,.3);border-radius:99px;overflow:hidden}
+.hbars .trk i{display:block;height:100%;border-radius:99px;background:var(--felt)}
+.hbars .mono{text-align:right}
+.tally{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.tally figure{gap:6px}
+.tally .v{font:700 .8rem var(--f-mono);opacity:.8}
+.tally .rc{font:700 .95rem var(--f-mono);background:rgba(0,0,0,.35);padding:2px 8px;border-radius:6px}
+.lesson{display:grid;gap:18px}
+.lesson .body{max-width:66ch;display:grid;gap:12px}
+.hilo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:560px){.hilo{grid-template-columns:1fr}}
+.hilo .col{background:var(--bg);border-radius:var(--r);padding:14px;display:grid;gap:10px;justify-items:start}
+.hilo .val{font:700 1.6rem var(--f-mono)}
+.hilo .plus{color:var(--good)} .hilo .zero{color:var(--muted)} .hilo .minus{color:var(--bad)}
+.mini-cards{display:flex;gap:4px;flex-wrap:wrap}
+.mini-cards .card{width:34px}
+.mini-cards .card .r{font-size:.75rem;top:3px;left:4px}
+.mini-cards .card .s{font-size:1rem}
+.quiz{display:grid;gap:10px}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt.right{border-color:var(--good);color:var(--good)} .opt.wrong{border-color:var(--bad);color:var(--bad)}
+.stepper{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
+
+/* Entrenar */
+.modes .mode{display:grid;gap:8px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.mode.active{border-color:var(--felt)}
+.grid.modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.grid.modes{grid-template-columns:1fr}}
+.mode .meta{display:flex;gap:8px;flex-wrap:wrap}
+.drill{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+@media (max-width:900px){.drill{grid-template-columns:1fr}}
+.stage{background:radial-gradient(130% 100% at 50% 0%,var(--table),var(--table-deep));box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;min-height:280px;display:grid;place-items:center;gap:16px;padding:28px;color:var(--felt-ink);text-align:center}
+.stage .counter{font-family:var(--f-mono);font-size:.82rem;opacity:.8}
+.answer{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.answer input{width:110px;font:700 1.2rem var(--f-mono);text-align:center;padding:9px;border-radius:8px;border:1px solid rgba(234,243,238,.4);background:rgba(0,0,0,.25);color:var(--felt-ink)}
+.drill-set{display:grid;gap:12px}
+.drill-set label{display:grid;gap:6px;font-size:.88rem;color:var(--muted)}
+.drill-set select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.tc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center;margin-top:10px}
+.tc b{display:block;font:700 1.4rem var(--f-mono)}
+.tc span{font-size:.76rem;color:var(--muted)}
+
+/* Progreso */
+.kpi{display:grid;gap:4px}
+.kpi b{font:700 1.9rem var(--f-mono)}
+.kpi .delta{font-size:.82rem;color:var(--good);font-weight:600}
+.chart text{fill:var(--muted);font:11px var(--f-mono)}
+.chart .gridl{stroke:var(--line)}
+.chart .area{fill:var(--felt);opacity:.14}
+.chart .ln{stroke:var(--felt);fill:none;stroke-width:2.5}
+.chart .pt{fill:var(--felt)}
+.chart .end{fill:var(--gold);stroke:var(--surface);stroke-width:2}
+.table-scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:560px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+td.num{font-family:var(--f-mono);text-align:right}
+.heat{display:grid;grid-template-columns:44px repeat(10,minmax(0,1fr));gap:3px;font:600 .72rem var(--f-mono);min-width:420px}
+.heat div{aspect-ratio:1;display:grid;place-items:center;border-radius:4px}
+.heat .h{color:var(--muted);background:none}
+.heat .c{background:color-mix(in srgb,var(--bad) calc(var(--e)*1%),var(--surface-2));color:var(--ink)}
+
+/* Acceso */
+body.auth aside.sidebar,body.auth header.top{display:none}
+body.auth .shell{margin-left:0;padding-bottom:0}
+body.auth main{padding-block:24px}
+.auth-wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:calc(100vh - 48px);border-radius:16px;overflow:hidden;background:var(--surface)}
+.auth-art{background:radial-gradient(120% 90% at 30% 0%,var(--table),var(--table-deep));padding:40px;display:flex;flex-direction:column;gap:28px;color:var(--felt-ink)}
+.auth-art .fan{display:flex;padding:20px 0 0 20px}
+.auth-art .fan .card{margin-left:-26px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.auth-art .fan .card:nth-child(1){transform:rotate(-12deg) translateY(10px);margin-left:0}
+.auth-art .fan .card:nth-child(2){transform:rotate(-3deg)}
+.auth-art .fan .card:nth-child(3){transform:rotate(7deg) translateY(8px)}
+.auth-art h2{font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;letter-spacing:-.02em;max-width:16ch}
+.auth-art ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;max-width:40ch}
+.auth-art li{display:grid;grid-template-columns:22px 1fr;gap:10px;opacity:.9}
+.auth-art li b{color:var(--felt);font-family:var(--f-mono)}
+.auth-art .fine{margin-top:auto;font-size:.8rem;opacity:.65}
+.auth-form{padding:40px;display:grid;align-content:center;justify-items:center}
+.auth-form form{width:100%;max-width:400px;display:grid;gap:16px}
+.auth-form h1{font-size:1.8rem}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:8px;padding:4px;gap:4px}
+.tabs a{text-align:center;padding:9px;border-radius:6px;text-decoration:none;color:var(--muted);font-weight:600}
+.tabs a[aria-selected="true"]{background:var(--surface-2);color:var(--ink)}
+.field{display:grid;gap:6px}
+.field label,.field .lbl2{font-size:.85rem;font-weight:600;color:var(--muted)}
+.field input{font:inherit;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.field input:focus{border-color:var(--felt);outline:none;box-shadow:0 0 0 3px rgba(31,224,106,.2)}
+.field small{color:var(--muted);font-size:.78rem}
+.row-between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.86rem}
+.row-between a,.auth-form .switch a{color:var(--felt);text-decoration:none;font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg input{position:absolute;opacity:0}
+.seg label{display:grid;gap:2px;padding:10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);cursor:pointer;font-size:.82rem;color:var(--ink);font-weight:600}
+.seg label small{font-weight:400;color:var(--muted)}
+.seg input:checked+label{border-color:var(--felt);box-shadow:inset 0 0 0 1px var(--felt)}
+.seg input:focus-visible+label{outline:3px solid var(--gold)}
+.chk{display:grid;grid-template-columns:18px 1fr;gap:10px;font-size:.86rem;color:var(--muted);align-items:start}
+.chk input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--felt)}
+.auth-form .btn.primary{justify-content:center;padding:13px}
+.or{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;color:var(--muted);font-size:.8rem}
+.or::before,.or::after{content:"";height:1px;background:var(--line)}
+.switch{text-align:center;font-size:.88rem;color:var(--muted)}
+.gift{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:8px;padding:10px 12px;font-size:.86rem}
+@media (max-width:820px){
+  .auth-wrap{grid-template-columns:1fr;min-height:0}
+  .auth-art{padding:24px;gap:16px}
+  .auth-art ul,.auth-art .fine{display:none}
+  .auth-art .fan .card{width:48px}
+  .auth-form{padding:28px 20px}
+  .seg{grid-template-columns:1fr}
+}
+.note{border-left:3px solid var(--felt);padding:10px 14px;background:var(--surface-2);border-radius:0 8px 8px 0;font-size:.9rem}
+
+.toast{z-index:20;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.9rem;max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes deal{from{transform:translateY(-14px) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.dealt{animation:deal .25s ease-out}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="#inicio"><span class="brand-mark">21</span>Blackjack Trainer</a>
+  <nav class="main" aria-label="Secciones">
+    <div class="grp">Plataforma</div>
+    <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a><a href="#jugar"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="17" rx="2"/><path d="M19 6l2 1-3 13-3-1"/></svg>Jugar</a><a href="#aprender"><svg viewBox="0 0 24 24"><path d="M2 8l10-5 10 5-10 5z"/><path d="M6 10v5c3 3 9 3 12 0v-5"/></svg>Aprender</a><a href="#entrenar"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Entrenar</a><a href="#progresar"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 16v-5M11 16V7M16 16v-8M21 16V4"/></svg>Progresar</a>
+  </nav>
+  <div class="side-foot">Saldo virtual, sin dinero real.<br><a href="#login" style="color:var(--muted)">Cerrar sesión</a></div>
+</aside>
+<div class="shell">
+<header class="top">
+  <div class="wrap" style="position:relative">
+    <a class="brand mobile-brand" href="#inicio"><span class="brand-mark">21</span></a>
+    <div class="wallet"><div class="balance"><span class="chip-dot"></span><span class="mono" id="bal">1.000,00</span><span class="lbl muted">fichas</span></div><button class="btn primary" onclick="toast('Saldo virtual recargado a 1.000 fichas.')">Recargar</button></div>
+    <a class="avatar" href="#login" title="Cerrar sesión" style="color:var(--ink);text-decoration:none">S</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- INICIO -->
+<section class="view" id="v-inicio">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Hola de nuevo, Sandro</div>
+      <h1>Aprende blackjack con la cabeza, no con la suerte.</h1>
+      <p class="lead">Juega contra la banca, sigue la academia desde las reglas hasta el conteo Hi-Lo y entrena hasta que el True Count te salga solo.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#aprender">Ir a la academia</a>
+        <a class="btn" href="#jugar">Ir a la mesa</a>
+      </div>
+    </div>
+    <div class="hero-felt">
+      <div class="eyebrow" style="color:var(--felt-ink);opacity:.75">Reto del día</div>
+      <div class="hand"><div class="card big"><span class="r">A</span><span class="s">♠</span></div><div class="card big red"><span class="r">7</span><span class="s">♥</span></div></div>
+      <div class="q">Soft 18 contra un 9 de la banca. ¿Qué haces?</div>
+      <div><a class="btn primary" href="#entrenar">Responder</a></div>
+    </div>
+  </div>
+
+  <div class="grid g4">
+    <a class="panel pillar" href="#jugar"><span class="num">01 · Jugar</span><h3>Mesa contra la banca</h3><p>Reglas configurables, saldo virtual y la estrategia básica como ayuda opcional.</p></a>
+    <a class="panel pillar" href="#aprender"><span class="num">02 · Aprender</span><h3>Academia por niveles</h3><p>Seis niveles, de las reglas al conteo y las desviaciones. Todo abierto.</p></a>
+    <a class="panel pillar" href="#entrenar"><span class="num">03 · Entrenar</span><h3>Ejercicios de conteo</h3><p>Running Count, True Count, estrategia básica y velocidad.</p></a>
+    <a class="panel pillar" href="#progresar"><span class="num">04 · Progresar</span><h3>Tu evolución</h3><p>Precisión, errores frecuentes y racha de práctica.</p></a>
+  </div>
+
+  <div class="grid g2">
+    <div class="panel" style="display:grid;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Esta semana</h3><span class="tag-example">Datos de ejemplo</span></div>
+      <div class="grid g3" style="gap:12px">
+        <div class="kpi"><span class="eyebrow">Precisión</span><b>91%</b></div>
+        <div class="kpi"><span class="eyebrow">Manos</span><b>342</b></div>
+
+      </div>
+    </div>
+    <div class="panel" style="display:grid;gap:10px">
+      <h3>Repasa tu error más repetido</h3>
+      <p class="muted">16 duro contra 10: te plantaste 7 veces. Con 6 barajas lo correcto es rendirse, y si no se permite, pedir.</p>
+      <div><a class="btn" href="#progresar">Ver todos mis errores</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- JUGAR -->
+<section class="view" id="v-jugar" hidden>
+  <div class="view-head">
+    <div class="eyebrow">Jugar</div>
+    <h1>Mesa</h1>
+    <p>Elige tu apuesta y decide. Si activas la ayuda, te diremos qué indica la estrategia básica después de cada jugada.</p>
+  </div>
+  <div class="table-layout">
+    <div class="felt">
+      <div class="count-hud" id="hud" hidden>RC <b>+3</b><br>TC <b>+0,6</b></div>
+      <div class="zone">
+        <div class="eyebrow" style="color:var(--felt-ink);opacity:.7">Banca</div>
+        <div class="hand"><div class="card red dealt"><span class="r">6</span><span class="s">♦</span></div><div class="card back dealt"></div></div>
+        <span class="total">6</span>
+      </div>
+      <div class="arc">Blackjack paga 3 a 2 · La banca se planta en todos los 17</div>
+      <div class="zone">
+        <div class="hand"><div class="card dealt"><span class="r">6</span><span class="s">♣</span></div><div class="card red dealt"><span class="r">5</span><span class="s">♥</span></div></div>
+        <span class="total">11</span>
+        <div class="eyebrow" style="color:var(--felt-ink);opacity:.7">Tu mano</div>
+      </div>
+      <div class="bet-spot mono" id="bet">25</div>
+      <div class="actions" id="actions">
+        <button class="btn" data-a="Pedir">Pedir</button>
+        <button class="btn" data-a="Plantarse">Plantarse</button>
+        <button class="btn" data-a="Doblar">Doblar</button>
+        <button class="btn" data-a="Dividir" disabled style="opacity:.4;cursor:not-allowed">Dividir</button>
+        <button class="btn" data-a="Rendirse">Rendirse</button>
+      </div>
+      <div class="feedback" id="fb">11 duro contra un 6. Elige una acción.</div>
+      <div class="chips" aria-label="Fichas">
+        <button class="chipbtn" style="--c:#6b7280" data-v="5">5</button>
+        <button class="chipbtn" style="--c:#c0392b" data-v="25">25</button>
+        <button class="chipbtn" style="--c:#1f6f50" data-v="50">50</button>
+        <button class="chipbtn" style="--c:#1e1e1e" data-v="100">100</button>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="panel rules">
+        <h3>Reglas de la mesa</h3>
+        <dl>
+          <dt>Barajas</dt><dd>6</dd>
+          <dt>Banca con soft 17</dt><dd>Se planta (S17)</dd>
+          <dt>Doblar tras dividir</dt><dd>Sí (DAS)</dd>
+          <dt>Rendición</dt><dd>Tardía</dd>
+          <dt>Pago blackjack</dt><dd>3:2</dd>
+          <dt>Penetración</dt><dd>75%</dd>
+        </dl>
+        <div style="margin-top:14px"><button class="btn" style="width:100%;justify-content:center" onclick="toast('En la app real, esto abre el editor de reglas.')">Cambiar reglas</button></div>
+      </div>
+      <div class="panel">
+        <h3>Ayudas</h3>
+        <label class="toggle" for="t-hint">Corregir con estrategia básica<input type="checkbox" id="t-hint" checked></label>
+        <label class="toggle" for="t-count">Mostrar conteo Hi-Lo<input type="checkbox" id="t-count"></label>
+        <label class="toggle" for="t-odds">Mostrar ventaja de la casa<input type="checkbox" id="t-odds"></label>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- APRENDER -->
+<section class="view" id="v-aprender" hidden>
+  <div class="view-head">
+    <div class="eyebrow">Aprender</div>
+    <h1>Academia</h1>
+    <p>Seis niveles, de las reglas al conteo de cartas. Puedes leer cualquier lección cuando quieras y en el orden que prefieras.</p>
+  </div>
+  <div class="academy">
+    <div class="panel levels" id="levels"></div>
+    <article class="panel lesson" id="lesson"></article>
+  </div>
+</section>
+
+<!-- ENTRENAR -->
+<section class="view" id="v-entrenar" hidden>
+  <div class="view-head">
+    <div class="eyebrow">Entrenar</div>
+    <h1>Ejercicios</h1>
+    <p>Elige un ejercicio. El de Running Count funciona en esta maqueta: mira las cartas y escribe el conteo final.</p>
+  </div>
+  <div class="grid modes">
+    <button class="panel mode active"><h3>Running Count</h3><p class="muted" style="font-size:.9rem">Cartas una a una; al final, el conteo.</p><div class="meta"><span class="pill">Hi-Lo</span><span class="pill good">Mejor: 96%</span></div></button>
+    <button class="panel mode" onclick="toast('Ejercicio de True Count: próximamente en la maqueta.')"><h3>True Count</h3><p class="muted" style="font-size:.9rem">Divide el RC entre las barajas que quedan.</p><div class="meta"><span class="pill">Conversión</span></div></button>
+    <button class="panel mode" onclick="toast('Tarjetas de estrategia básica: próximamente.')"><h3>Estrategia básica</h3><p class="muted" style="font-size:.9rem">Mano y carta de la banca: decide rápido.</p><div class="meta"><span class="pill warn">Repasar: soft</span></div></button>
+  </div>
+  <div class="drill">
+    <div class="stage" id="stage">
+      <div class="counter" id="ctr">Pulsa empezar · 12 cartas</div>
+      <div id="flash" style="min-height:134px;display:grid;place-items:center"><div class="card big back"></div></div>
+      <div class="answer" id="answer" hidden>
+        <input id="rc-in" inputmode="numeric" aria-label="Tu Running Count" placeholder="RC">
+        <button class="btn primary" id="rc-check">Comprobar</button>
+      </div>
+      <p id="rc-fb" style="min-height:1.5em"></p>
+      <button class="btn primary" id="go">Empezar</button>
+    </div>
+    <aside class="side">
+      <div class="panel drill-set">
+        <h3>Ajustes</h3>
+        <label for="speed">Velocidad<select id="speed"><option value="1100">Lenta · 1,1 s</option><option value="700" selected>Media · 0,7 s</option><option value="400">Rápida · 0,4 s</option></select></label>
+        <label for="ncards">Cartas<select id="ncards"><option>8</option><option selected>12</option><option>20</option></select></label>
+      </div>
+      <div class="panel">
+        <h3>Del RC al True Count</h3>
+        <div class="tc"><div><b>+6</b><span>Running Count</span></div><div><b>3</b><span>Barajas restantes</span></div><div><b style="color:var(--felt)">+2</b><span>True Count</span></div></div>
+        <p class="muted" style="font-size:.86rem;margin-top:10px">Con TC +2 o más, la ventaja pasa al jugador y se sube la apuesta.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- PROGRESAR -->
+<section class="view" id="v-progresar" hidden>
+  <div class="view-head" style="grid-template-columns:1fr auto;align-items:end">
+    <div style="display:grid;gap:8px"><div class="eyebrow">Progresar</div><h1>Tu progreso</h1></div>
+    <span class="tag-example">Datos de ejemplo</span>
+  </div>
+  <div class="grid g4">
+    <div class="panel kpi"><span class="eyebrow">Precisión en decisiones</span><b>91%</b><span class="delta">+3 pts vs. semana pasada</span></div>
+    <div class="panel kpi"><span class="eyebrow">Precisión Running Count</span><b>88%</b><span class="delta">+5 pts</span></div>
+    <div class="panel kpi"><span class="eyebrow">Manos jugadas</span><b>2.416</b><span class="muted" style="font-size:.82rem">342 esta semana</span></div>
+  </div>
+  <div class="grid g2">
+    <div class="panel" style="display:grid;gap:12px">
+      <h3>Precisión semanal en estrategia básica</h3>
+      <svg class="chart" viewBox="0 0 520 220" role="img" aria-label="Precisión semanal de 72% a 91% en 7 semanas" id="chart" style="width:100%;height:auto"></svg>
+    </div>
+    <div class="panel" style="display:grid;gap:12px;min-width:0">
+      <h3>Dónde fallas: manos duras</h3>
+      <p class="muted" style="font-size:.86rem">Filas: tu total. Columnas: carta visible de la banca. Más rojo, más errores.</p>
+      <div class="table-scroll"><div class="heat" id="heat"></div></div>
+    </div>
+  </div>
+  <div class="panel" style="display:grid;gap:12px">
+    <h3>Errores más frecuentes</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Situación</th><th>Hiciste</th><th>Correcto</th><th style="text-align:right">Veces</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>16 duro vs 10</td><td>Plantarse</td><td>Rendirse</td><td class="num">7</td><td><span class="pill bad">Frecuente</span></td></tr>
+        <tr><td>Soft 18 vs 9</td><td>Plantarse</td><td>Pedir</td><td class="num">5</td><td><span class="pill bad">Frecuente</span></td></tr>
+        <tr><td>12 duro vs 3</td><td>Plantarse</td><td>Pedir</td><td class="num">4</td><td><span class="pill warn">Mejorando</span></td></tr>
+        <tr><td>Par de 9 vs 7</td><td>Dividir</td><td>Plantarse</td><td class="num">2</td><td><span class="pill warn">Mejorando</span></td></tr>
+        <tr><td>11 duro vs A</td><td>Pedir</td><td>Doblar</td><td class="num">1</td><td><span class="pill good">Casi resuelto</span></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ACCESO -->
+<section class="view" id="v-login" hidden>
+  <div class="auth-wrap">
+    <div class="auth-art">
+      <a class="brand" href="#inicio" style="padding:0;color:var(--felt-ink)"><span class="brand-mark">21</span>Blackjack Trainer</a>
+      <div class="fan"><div class="card big"><span class="r">A</span><span class="s">♠</span></div><div class="card big red"><span class="r">K</span><span class="s">♥</span></div><div class="card big back"></div></div>
+      <h2>Juega, aprende y cuenta cartas.</h2>
+      <ul>
+        <li><b>01</b><span>Mesa contra la banca con reglas configurables.</span></li>
+        <li><b>02</b><span>Academia abierta: de las reglas al True Count.</span></li>
+        <li><b>03</b><span>Ejercicios de Hi-Lo y estadísticas de tus errores.</span></li>
+      </ul>
+      <p class="fine">Solo fichas virtuales. Aquí no se apuesta dinero real.</p>
+    </div>
+    <div class="auth-form">
+      <form onsubmit="event.preventDefault();location.hash='inicio'">
+        <div class="tabs" role="tablist"><a href="#login" role="tab" aria-selected="true">Iniciar sesión</a><a href="#registro" role="tab" aria-selected="false">Crear cuenta</a></div>
+        <h1>Bienvenido de nuevo</h1>
+        <div class="field"><label for="li-user">Email o nombre de usuario</label><input id="li-user" autocomplete="username" value="sandro"></div>
+        <div class="field"><label for="li-pass">Contraseña</label><input id="li-pass" type="password" autocomplete="current-password" value="contraseña"></div>
+        <div class="row-between"><label class="chk" for="li-rem"><input type="checkbox" id="li-rem" checked>Recordarme</label><a href="#login" onclick="toast('Te enviaríamos un email para restablecerla.');return false">¿Olvidaste tu contraseña?</a></div>
+        <button class="btn primary" type="submit">Entrar</button>
+        <p class="switch">¿No tienes cuenta? <a href="#registro">Crea una gratis</a></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-registro" hidden>
+  <div class="auth-wrap">
+    <div class="auth-art">
+      <a class="brand" href="#inicio" style="padding:0;color:var(--felt-ink)"><span class="brand-mark">21</span>Blackjack Trainer</a>
+      <div class="fan"><div class="card big"><span class="r">A</span><span class="s">♠</span></div><div class="card big red"><span class="r">K</span><span class="s">♥</span></div><div class="card big back"></div></div>
+      <h2>Juega, aprende y cuenta cartas.</h2>
+      <ul>
+        <li><b>01</b><span>Mesa contra la banca con reglas configurables.</span></li>
+        <li><b>02</b><span>Academia abierta: de las reglas al True Count.</span></li>
+        <li><b>03</b><span>Ejercicios de Hi-Lo y estadísticas de tus errores.</span></li>
+      </ul>
+      <p class="fine">Solo fichas virtuales. Aquí no se apuesta dinero real.</p>
+    </div>
+    <div class="auth-form">
+      <form onsubmit="event.preventDefault();location.hash='inicio'">
+        <div class="tabs" role="tablist"><a href="#login" role="tab" aria-selected="false">Iniciar sesión</a><a href="#registro" role="tab" aria-selected="true">Crear cuenta</a></div>
+        <h1>Crea tu cuenta</h1>
+        <div class="field"><label for="rg-user">Nombre de usuario</label><input id="rg-user" autocomplete="username" placeholder="ej. contador21"></div>
+        <div class="field"><label for="rg-mail">Email</label><input id="rg-mail" type="email" autocomplete="email" placeholder="tu@email.com"></div>
+        <div class="field"><label for="rg-pass">Contraseña</label><input id="rg-pass" type="password" autocomplete="new-password"><small>Mínimo 8 caracteres.</small></div>
+        <div class="field"><span class="lbl2">¿Cuánto sabes de blackjack?</span>
+          <div class="seg">
+            <input type="radio" name="lvl" id="lv0"><label for="lv0">Nada<small>Empiezo por las reglas</small></label>
+            <input type="radio" name="lvl" id="lv1" checked><label for="lv1">Sé jugar<small>Quiero la estrategia</small></label>
+            <input type="radio" name="lvl" id="lv2"><label for="lv2">Ya cuento<small>Vengo a entrenar</small></label>
+          </div>
+          <small>Solo sirve para recomendarte por dónde empezar.</small>
+        </div>
+        <label class="chk" for="rg-age"><input type="checkbox" id="rg-age">Tengo 18 años o más y acepto los términos de uso.</label>
+        <div class="gift"><span class="chip-dot"></span>Empiezas con 1.000 fichas virtuales.</div>
+        <button class="btn primary" type="submit">Crear cuenta</button>
+        <p class="switch">¿Ya tienes cuenta? <a href="#login">Inicia sesión</a></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const views=["inicio","jugar","aprender","entrenar","progresar","login","registro"];
+function route(){
+  const h=(location.hash||"#inicio").slice(1);const v=views.includes(h)?h:"inicio";
+  views.forEach(x=>document.getElementById("v-"+x).hidden=x!==v);
+  document.querySelectorAll("nav.main a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  document.body.classList.toggle("auth",v==="login"||v==="registro");
+  window.scrollTo(0,0);
+}
+addEventListener("hashchange",route);route();
+
+let tt;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+
+/* Mesa */
+const fb=document.getElementById("fb");
+const msgs={Doblar:["¡Correcto! 11 contra 6: dobla siempre. Es una de las mejores jugadas del juego.",true],
+Pedir:["Pedir no es malo, pero 11 contra 6 es para doblar: la banca tiene mucho riesgo de pasarse.",false],
+Plantarse:["Con 11 no puedes pasarte. Plantarse aquí pierde dinero; lo correcto es doblar.",false],
+Rendirse:["Nunca te rindas con 11. Lo correcto es doblar.",false]};
+document.querySelectorAll("#actions .btn").forEach(b=>b.addEventListener("click",()=>{
+  if(b.disabled)return;const m=msgs[b.dataset.a];
+  if(!document.getElementById("t-hint").checked){fb.textContent="Has elegido "+b.dataset.a.toLowerCase()+". (Ayuda desactivada)";return}
+  fb.innerHTML=(m[1]?'<b style="color:var(--good)">✓ </b>':'<b style="color:var(--bad)">✗ </b>')+m[0];
+}));
+document.querySelectorAll(".chipbtn").forEach(c=>c.addEventListener("click",()=>{document.getElementById("bet").textContent=c.dataset.v}));
+document.getElementById("t-count").addEventListener("change",e=>document.getElementById("hud").hidden=!e.target.checked);
+document.getElementById("t-odds").addEventListener("change",e=>{if(e.target.checked)toast("Ventaja de la casa con estas reglas y estrategia perfecta: 0,40 %")});
+
+/* Academia: todas las lecciones abiertas */
+const C=(r,s,big)=>`<div class="card${big?" big":""}${s==="♥"||s==="♦"?" red":""}"><span class="r">${r}</span><span class="s">${s}</span></div>`;
+const BACK='<div class="card back"></div>';
+const H=(...cs)=>`<div class="hand">${cs.join("")}</div>`;
+const fig=(inner,cap)=>`<figure>${inner}<figcaption>${cap}</figcaption></figure>`;
+function stratGrid(){
+  const up=["2","3","4","5","6","7","8","9","10","A"];
+  const rows={"12":"PPSSSPPPPP","13":"SSSSSPPPPP","14":"SSSSSPPPPP","15":"SSSSSPPPRP","16":"SSSSSPPRRR","11":"DDDDDDDDDD"};
+  let g='<div class="strat"><div class="h"></div>'+up.map(u=>`<div class="h">${u}</div>`).join("");
+  for(const r of ["11","12","13","14","15","16"]) g+=`<div class="h">${r}</div>`+[...rows[r]].map(x=>`<div class="${x}">${x==="P"?"P":x==="S"?"Pl":x==="D"?"D":"R"}</div>`).join("");
+  return g+'</div><div class="legend"><span><i style="background:#c9405a"></i>P Pedir</span><span><i style="background:#2c8f5a"></i>Pl Plantarse</span><span><i style="background:#d9a227"></i>D Doblar</span><span><i style="background:#5a6f80"></i>R Rendirse</span></div>';
+}
+const bars=rows=>`<div class="hbars">${rows.map(([l,w,v])=>`<div class="row"><span>${l}</span><span class="trk"><i style="width:${w}%"></i></span><span class="mono">${v}</span></div>`).join("")}</div>`;
+function tally(seq){let rc=0;return `<div class="tally">${seq.map(([r,s])=>{const v=["2","3","4","5","6"].includes(r)?1:["7","8","9"].includes(r)?0:-1;rc+=v;return `<figure>${C(r,s)}<span class="v">${v>0?"+1":v<0?"−1":"0"}</span><span class="rc">${rc>0?"+":""}${rc}</span></figure>`}).join("")}</div>`}
+const HILO=`<div class="hilo" style="width:100%">
+ <div class="col"><span class="val plus">+1</span><div class="mini-cards">${["2♠","3♥","4♣","5♦","6♠"].map(x=>C(x.slice(0,-1),x.slice(-1))).join("")}</div><span class="muted" style="font-size:.86rem">Cartas bajas: favorecen a la banca.</span></div>
+ <div class="col"><span class="val zero">0</span><div class="mini-cards">${["7♥","8♣","9♦"].map(x=>C(x.slice(0,-1),x.slice(-1))).join("")}</div><span class="muted" style="font-size:.86rem">Neutras: no cambian el conteo.</span></div>
+ <div class="col"><span class="val minus">−1</span><div class="mini-cards">${["10♠","J♥","Q♣","K♦","A♠"].map(x=>C(x.slice(0,-1),x.slice(-1))).join("")}</div><span class="muted" style="font-size:.86rem">Altas: favorecen al jugador.</span></div></div>`;
+const QUIZ=`<div class="quiz"><h3>Pruébalo (opcional)</h3><p>Salen <b>K, 4, 7, 2, A, 5</b>. ¿Cuál es el Running Count?</p>
+ <div class="opts" id="quiz"><button class="btn opt" data-ok="0">−1</button><button class="btn opt" data-ok="0">0</button><button class="btn opt" data-ok="1">+1</button><button class="btn opt" data-ok="0">+2</button></div><p class="muted" id="quiz-fb"></p></div>`;
+
+const ACAD=[
+ {t:"Reglas del juego",ls:[
+  {t:"El objetivo",min:3,p:["Ganas a la banca si terminas más cerca de 21 que ella sin pasarte. Si superas 21, pierdes al momento, aunque la banca también se pase después.","Un As y una carta de valor 10 en las dos primeras cartas es un blackjack, y se paga 3 a 2."],
+   il:fig(H(C("A","♠"),C("K","♥")),'<b class="ok">Blackjack</b> · paga 3:2')+fig(H(C("10","♣"),C("8","♦")),'18 · buena mano')+fig(H(C("K","♠"),C("7","♥"),C("8","♣")),'<b class="ko">25 · te pasas</b>')},
+  {t:"El valor de las cartas",min:3,p:["Del 2 al 9 valen lo que marcan. El 10, la J, la Q y la K valen 10. El As vale 1 u 11, lo que más te convenga.","Una mano con un As que cuenta como 11 se llama blanda (soft): puedes pedir otra carta sin riesgo de pasarte."],
+   il:fig(H(C("2","♠"),C("9","♥")),'2 a 9: su número')+fig(H(C("J","♣"),C("Q","♦"),C("K","♠")),'Figuras: 10')+fig(H(C("A","♥"),C("6","♣")),'A + 6 = soft 17 (o 7)')},
+  {t:"Cómo juega la banca",min:4,p:["La banca no decide: sigue una regla fija. Pide carta con 16 o menos y se planta con 17 o más.","En esta plataforma, por defecto, la banca también se planta con soft 17 (regla S17). Puedes cambiarlo en las reglas de la mesa."],
+   il:'<div class="flow"><span>Banca con 16 o menos</span><b>→</b><span>Pide carta</span><b>→</b><span>17 o más</span><b>→</b><span>Se planta</span></div>'}]},
+ {t:"Estrategia básica",ls:[
+  {t:"Qué es la estrategia básica",min:5,p:["Para cada combinación de tu mano y la carta visible de la banca hay una jugada que pierde menos a largo plazo. Esa tabla es la estrategia básica.","No hay que intuir nada: se memoriza por bloques. Empieza por las manos duras de 12 a 16, que es donde más se falla."],
+   il:stratGrid()},
+  {t:"Doblar y dividir",min:5,p:["Doblar es duplicar la apuesta a cambio de recibir una sola carta más. Con 11 contra cualquier carta de la banca, casi siempre conviene.","Dividir separa una pareja en dos manos. Ases y ochos se dividen siempre; dieces y cincos, nunca."],
+   il:fig(H(C("6","♣"),C("5","♥")),'11 vs 6 · <b class="ok">Doblar</b>')+fig(H(C("A","♠"),C("A","♦")),'Ases · <b class="ok">Dividir siempre</b>')+fig(H(C("10","♠"),C("10","♥")),'20 · <b class="ko">Nunca dividir</b>')},
+  {t:"Rendirse",min:3,p:["Algunas mesas permiten rendirse: abandonas la mano y recuperas la mitad de la apuesta.","Úsalo solo en las peores situaciones, como 16 duro contra un 10 de la banca."],
+   il:fig(H(C("10","♣"),C("6","♠")),'Tu mano: 16')+fig('<div class="big-n">vs</div>','')+fig(H(C("K","♥"),BACK),'Banca: 10 · <b>Rendirse</b>')}]},
+ {t:"Gestión del saldo",ls:[
+  {t:"La unidad de apuesta",min:4,p:["Divide tu saldo en unidades. Una unidad del 1 % del saldo te permite aguantar las rachas malas sin quedarte a cero.","Con 1.000 fichas, la unidad sería de 10 fichas."],
+   il:fig('<div class="big-n">1.000</div>','Saldo')+fig('<div class="big-n">÷ 100</div>','unidades')+fig('<div class="big-n ok">10</div>','fichas por unidad')},
+  {t:"La ventaja de la casa",min:4,p:["Jugando a ciegas, la casa gana alrededor del 2 % de lo apostado. Con estrategia básica y buenas reglas, baja a menos del 0,5 %.","Contando cartas y subiendo la apuesta cuando el conteo es alto, la ventaja puede pasar a tu lado."],
+   il:bars([["Sin estrategia",100,"−2,0 %"],["Estrategia básica",22,"−0,4 %"],["Con conteo Hi-Lo",50,"+1,0 %"]])}]},
+ {t:"Conteo Hi-Lo",ls:[
+  {t:"Por qué funciona contar",min:4,p:["Cuando quedan muchas cartas altas en el sabot hay más blackjacks y la banca se pasa más. Esas situaciones te favorecen.","Contar no es memorizar cartas: es llevar un número que resume si lo que queda es bueno o malo para ti."],
+   il:fig(H(C("K","♠"),C("A","♥"),C("10","♦"),C("Q","♣")),'Sabot rico en cartas altas<br><b class="ok">bueno para ti</b>')+fig(H(C("3","♠"),C("5","♥"),C("4","♦"),C("6","♣")),'Rico en cartas bajas<br><b class="ko">bueno para la banca</b>')},
+  {t:"Los valores Hi-Lo",min:8,p:["El Hi-Lo asigna un valor a cada carta que ves salir. Sumando esos valores obtienes el Running Count: cuanto más alto, más cartas altas quedan.","Una baraja completa suma 0. Si cuentas un mazo entero y no terminas en 0, te has equivocado en algún sitio."],
+   il:HILO,extra:QUIZ},
+  {t:"El Running Count en la práctica",min:6,p:["Ve sumando carta a carta. No hace falta recordar las cartas, solo el total.","Un truco: las cartas se anulan por parejas. Un 5 y una K juntos suman 0 y puedes ignorarlas a la vez."],
+   il:tally([["K","♠"],["4","♥"],["7","♣"],["2","♦"],["A","♠"],["5","♥"],["6","♣"]])}]},
+ {t:"True Count y apuestas",ls:[
+  {t:"Del Running al True Count",min:6,p:["Un +6 no significa lo mismo con 1 baraja por jugar que con 5. Para comparar, divide el Running Count entre las barajas que quedan.","Calcula las barajas restantes mirando la bandeja de descartes."],
+   il:fig('<div class="big-n">+6</div>','Running Count')+fig('<div class="big-n">÷ 3</div>','barajas restantes')+fig('<div class="big-n ok">+2</div>','True Count')},
+  {t:"La rampa de apuestas",min:5,p:["Apuesta el mínimo cuando el True Count es bajo y sube a medida que crece. Así apuestas más justo cuando tienes ventaja.","Una rampa sencilla para empezar:"],
+   il:bars([["TC +1 o menos",12,"1 u."],["TC +2",25,"2 u."],["TC +3",50,"4 u."],["TC +4 o más",100,"8 u."]])}]},
+ {t:"Desviaciones",ls:[
+  {t:"El seguro con TC +3",min:4,p:["Cuando la banca muestra un As te ofrece un seguro. Con estrategia básica nunca se toma.","Pero con un True Count de +3 o más quedan tantas cartas de 10 que el seguro pasa a ser rentable."],
+   il:fig(H(C("A","♥"),BACK),'Banca muestra As')+fig('<div class="big-n ok">TC ≥ +3</div>','→ Toma el seguro')},
+  {t:"16 contra 10",min:4,p:["Con estrategia básica, 16 contra 10 se pide (o se rinde si se puede).","Con True Count de 0 o más, plantarse pasa a ser la mejor jugada: hay más cartas altas que te harían pasarte."],
+   il:fig(H(C("9","♣"),C("7","♦")),'16')+fig('<div class="big-n">vs</div>','')+fig(H(C("10","♠"),BACK),'Banca: 10')+fig('<div class="big-n ok">TC ≥ 0</div>','→ Plantarse')}]}
+];
+const flat=ACAD.flatMap((l,li)=>l.ls.map((x,xi)=>({...x,li,xi,lt:l.t})));
+let cur=flat.findIndex(x=>x.t==="Los valores Hi-Lo");
+document.getElementById("levels").innerHTML=ACAD.map((l,li)=>`<div class="lvl-g"><h4><span class="n">${li+1}</span>${l.t}</h4>${l.ls.map((x,xi)=>`<button class="les" data-k="${flat.findIndex(f=>f.li===li&&f.xi===xi)}">${x.t}</button>`).join("")}</div>`).join("");
+function showLesson(k){
+  cur=k;const x=flat[k],prev=flat[k-1],next=flat[k+1];
+  document.querySelectorAll(".les").forEach(b=>b.classList.toggle("active",+b.dataset.k===k));
+  document.getElementById("lesson").innerHTML=`
+   <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div class="eyebrow">Nivel ${x.li+1} · ${x.lt}</div><span class="pill">${x.min} min de lectura</span></div>
+   <h2>${x.t}</h2>
+   <div class="body">${x.p.map(t=>`<p>${t}</p>`).join("")}</div>
+   <div class="illus">${x.il}</div>
+   ${x.extra||""}
+   <div class="stepper">${prev?`<button class="btn" data-go="${k-1}">← ${prev.t}</button>`:"<span></span>"}${next?`<button class="btn primary" data-go="${k+1}">${next.t} →</button>`:""}</div>`;
+}
+document.getElementById("levels").addEventListener("click",e=>{const b=e.target.closest(".les");if(b){showLesson(+b.dataset.k);if(innerWidth<900)document.getElementById("lesson").scrollIntoView({behavior:"smooth"})}});
+document.getElementById("lesson").addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]");if(g){showLesson(+g.dataset.go);document.getElementById("lesson").scrollIntoView({behavior:"smooth"});return}
+  const o=e.target.closest("#quiz .opt");if(!o)return;
+  document.querySelectorAll("#quiz .opt").forEach(x=>x.classList.remove("right","wrong"));
+  const ok=o.dataset.ok==="1";o.classList.add(ok?"right":"wrong");
+  document.getElementById("quiz-fb").textContent=ok?"Bien: K −1, 4 +1, 7 0, 2 +1, A −1, 5 +1 = +1.":"Casi. Repasa: K y A restan, 4, 2 y 5 suman, el 7 no cuenta.";
+});
+showLesson(cur);
+
+/* Entrenar: Running Count */
+const ranks=["2","3","4","5","6","7","8","9","10","J","Q","K","A"],suits=["♠","♥","♦","♣"];
+const hv=r=>["2","3","4","5","6"].includes(r)?1:["7","8","9"].includes(r)?0:-1;
+let seq=[],timer;
+function cardHTML(r,s){return `<div class="card big dealt ${s==="♥"||s==="♦"?"red":""}"><span class="r">${r}</span><span class="s">${s}</span></div>`}
+document.getElementById("go").addEventListener("click",()=>{
+  clearInterval(timer);const n=+document.getElementById("ncards").value,sp=+document.getElementById("speed").value;
+  seq=Array.from({length:n},()=>[ranks[Math.random()*13|0],suits[Math.random()*4|0]]);
+  document.getElementById("answer").hidden=true;document.getElementById("rc-fb").textContent="";document.getElementById("go").hidden=true;
+  let i=0;const flash=document.getElementById("flash"),ctr=document.getElementById("ctr");
+  const step=()=>{if(i<n){flash.innerHTML=cardHTML(...seq[i]);ctr.textContent=`Carta ${i+1} de ${n}`;i++}else{clearInterval(timer);flash.innerHTML='<div class="card big back"></div>';ctr.textContent="¿Cuál es el Running Count?";document.getElementById("answer").hidden=false;const inp=document.getElementById("rc-in");inp.value="";inp.focus()}};
+  step();timer=setInterval(step,sp);
+});
+function check(){
+  const v=parseInt(document.getElementById("rc-in").value.replace("−","-"),10);const rc=seq.reduce((a,c)=>a+hv(c[0]),0);
+  const f=document.getElementById("rc-fb");
+  f.innerHTML=v===rc?`<b>✓ Correcto: ${rc>0?"+":""}${rc}</b>`:`✗ Era ${rc>0?"+":""}${rc}. Secuencia: ${seq.map(c=>c[0]).join(" ")}`;
+  document.getElementById("go").hidden=false;document.getElementById("go").textContent="Otra ronda";
+}
+document.getElementById("rc-check").addEventListener("click",check);
+document.getElementById("rc-in").addEventListener("keydown",e=>{if(e.key==="Enter")check()});
+
+/* Progresar: gráfico */
+(function(){
+  const d=[72,76,79,83,85,88,91],W=520,H=220,L=40,R=16,T=14,B=30,min=60,max=100;
+  const x=i=>L+i*(W-L-R)/(d.length-1),y=v=>T+(max-v)*(H-T-B)/(max-min);
+  let s="";[60,70,80,90,100].forEach(v=>{s+=`<line class="gridl" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}%</text>`});
+  d.forEach((v,i)=>s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">S${i+1}</text>`);
+  const pts=d.map((v,i)=>`${x(i)},${y(v)}`).join(" ");
+  s+=`<polygon class="area" points="${x(0)},${y(min)} ${pts} ${x(d.length-1)},${y(min)}"/><polyline class="ln" points="${pts}"/>`;
+  d.forEach((v,i)=>s+=i===d.length-1?`<circle class="end" cx="${x(i)}" cy="${y(v)}" r="6"/><text x="${x(i)-10}" y="${y(v)-12}" text-anchor="end" style="font-weight:700;fill:var(--ink)">${v}%</text>`:`<circle class="pt" cx="${x(i)}" cy="${y(v)}" r="3.5"/>`);
+  document.getElementById("chart").innerHTML=s;
+  // heatmap
+  const up=["2","3","4","5","6","7","8","9","10","A"],rows=[12,13,14,15,16,17];
+  const err={"12-2":40,"12-3":70,"12-4":20,"13-2":30,"15-10":45,"16-10":95,"16-9":50,"16-A":35,"15-A":25,"14-10":15};
+  let h='<div class="h"></div>'+up.map(u=>`<div class="h">${u}</div>`).join("");
+  rows.forEach(r=>{h+=`<div class="h">${r}</div>`+up.map(u=>{const e=err[r+"-"+u]||4;return `<div class="c" style="--e:${e}" title="${r} vs ${u}">${e>10?Math.round(e/14):""}</div>`}).join("")});
+  document.getElementById("heat").innerHTML=h;
+})();
+</script>
+</body>
+</html>

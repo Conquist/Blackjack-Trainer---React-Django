@@ -105,4 +105,4 @@ npm run lint                     # oxlint
 
 ## Diseño
 
-Los colores y tipografías salen de la maqueta (`plantillas/maqueta-plantillas.html`) y están definidos como tokens en `frontend/src/index.css` dentro de `@theme`. Tailwind genera utilidades a partir de ellos: `bg-surface`, `text-muted`, `bg-felt`, `text-on-accent`, `font-mono`, etc. Hay además utilidades propias: `panel`, `eyebrow`, `num`, `btn-primary` y `btn-ghost`.
+Los colores y tipografías salen de la maqueta (HTML y capturas en `docs/maqueta/`) y están definidos como tokens en `frontend/src/index.css` dentro de `@theme`. Tailwind genera utilidades a partir de ellos: `bg-surface`, `text-muted`, `bg-felt`, `text-on-accent`, `font-mono`, etc. Hay además utilidades propias: `panel`, `eyebrow`, `num`, `btn-primary` y `btn-ghost`.
