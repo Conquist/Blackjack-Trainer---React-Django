@@ -351,7 +351,8 @@ LEVELS = [
                         "Puedes doblar con dos cartas cualesquiera y también después de separar.",
                         "Puedes separar hasta tener cuatro manos.",
                         "La banca tiene carta oculta y mira si tiene blackjack (juego americano).",
-                        "Hay seguro cuando la banca muestra un As. La rendición está desactivada por defecto.",
+                        "Hay seguro cuando la banca muestra un As. La rendición es temprana: puedes rendirte antes de "
+                        "que la banca mire si tiene blackjack.",
                         "Apuesta mínima de 10 fichas y máxima de 500. Todo el saldo es virtual.",
                     ),
                     "¿Por qué S17 si la mayoría de casinos juegan H17? Porque es la versión más favorable al "

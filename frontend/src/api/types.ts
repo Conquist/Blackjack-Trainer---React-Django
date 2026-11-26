@@ -11,12 +11,56 @@ export interface TableRules {
   dealer_hits_soft_17: boolean
   blackjack_payout: '3:2' | '6:5'
   double_after_split: boolean
+  /** Rendición temprana: antes de que la banca mire la carta oculta. */
   surrender: boolean
+  insurance: boolean
   max_splits: number
   penetration: number
   min_bet: number
   max_bet: number
 }
+
+// --- Mesa (apps/game/serializers.py) ---
+
+export type GameAction = 'hit' | 'stand' | 'double' | 'split' | 'surrender' | 'insurance' | 'no_insurance'
+
+export type HandOutcome = 'pending' | 'win' | 'lose' | 'push' | 'blackjack' | 'surrender' | 'bust'
+
+/** Mano del jugador. Las cartas son códigos de valor + palo: "AS", "10H" (palos S, H, D, C). */
+export interface PlayerHand {
+  cards: string[]
+  total: number
+  soft: boolean
+  bet: string
+  doubled: boolean
+  outcome: HandOutcome
+  payout: string | null
+}
+
+export interface RoundState {
+  id: number
+  number: number
+  status: 'in_progress' | 'settled'
+  phase: 'insurance' | 'player' | 'settled'
+  /** La carta oculta llega como `null` hasta que se liquida la ronda. */
+  dealer: { cards: (string | null)[]; total: number }
+  hands: PlayerHand[]
+  active_hand: number | null
+  insurance_bet: string
+  legal_actions: GameAction[]
+  net_result: string | null
+  /** Saldo del usuario tras la jugada. */
+  balance: string
+}
+
+export interface GameSessionState {
+  id: number
+  rules: TableRules
+  /** Ronda en juego, si la hay. */
+  round: RoundState | null
+}
+
+export type RulesPayload = Partial<Omit<TableRules, 'min_bet' | 'max_bet' | 'penetration' | 'max_splits'>>
 
 export interface PillarStatus {
   pillar: string

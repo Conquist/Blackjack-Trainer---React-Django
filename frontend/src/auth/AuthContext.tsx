@@ -33,6 +33,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'anonymous', user: null })
   }, [])
 
-  const value = useMemo(() => ({ ...state, login, register, logout }), [state, login, register, logout])
+  const setBalance = useCallback((balance: string) => {
+    setState((s) => (s.status === 'authenticated' ? { ...s, user: { ...s.user, virtual_balance: balance } } : s))
+  }, [])
+
+  const reload = useCallback(async () => {
+    const user = await api.auth.reload()
+    setState({ status: 'authenticated', user })
+  }, [])
+
+  const value = useMemo(
+    () => ({ ...state, login, register, logout, setBalance, reload }),
+    [state, login, register, logout, setBalance, reload],
+  )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

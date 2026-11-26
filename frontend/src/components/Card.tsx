@@ -21,9 +21,13 @@ export function Card({ rank, suit, size = 'normal' }: { rank: string; suit: Suit
   )
 }
 
-/** Carta boca abajo (la carta oculta de la banca). */
-export function CardBack() {
+/** Carta boca abajo (la carta oculta de la banca). Con `label` se anuncia como imagen. */
+export function CardBack({ label }: { label?: string }) {
   return (
-    <div className="aspect-[5/7] w-16 flex-none rounded-[7px] border-[3px] border-[#fdfdfb] bg-[repeating-linear-gradient(45deg,#7b1e17_0_6px,#962a21_6px_12px)] shadow-[0_2px_6px_rgba(0,0,0,.25)]" />
+    <div
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      className="aspect-[5/7] w-16 flex-none rounded-[7px] border-[3px] border-[#fdfdfb] bg-[repeating-linear-gradient(45deg,#7b1e17_0_6px,#962a21_6px_12px)] shadow-[0_2px_6px_rgba(0,0,0,.25)]"
+    />
   )
 }

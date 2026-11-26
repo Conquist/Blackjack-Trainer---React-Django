@@ -7,9 +7,10 @@ const formatChips = (n: number) =>
 
 /** Cabecera con la cartera de saldo virtual del usuario y el avatar para cerrar sesión. */
 export function Topbar() {
-  const { user } = useAuth()
+  const { user, reload } = useAuth()
   const logout = useLogout()
   if (!user) return null
+  const canReload = Number(user.virtual_balance) < 1000
 
   return (
     <header className="sticky top-0 z-5 bg-surface shadow-[0_2px_12px_rgba(0,0,0,.25)]">
@@ -24,8 +25,13 @@ export function Topbar() {
             <span className="num">{formatChips(Number(user.virtual_balance))}</span>
             <span className="text-muted max-[480px]:hidden">fichas</span>
           </div>
-          {/* La recarga real del saldo llega con la mesa de juego (fase 4). */}
-          <button className="btn-primary rounded-none disabled:opacity-60" disabled title="Próximamente">
+          <button
+            type="button"
+            onClick={() => reload().catch(() => undefined)}
+            disabled={!canReload}
+            title={canReload ? 'Recargar el saldo hasta 1.000 fichas' : 'Ya tienes 1.000 fichas o más'}
+            className="btn-primary rounded-none disabled:opacity-60"
+          >
             Recargar
           </button>
         </div>

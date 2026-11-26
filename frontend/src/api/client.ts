@@ -1,11 +1,15 @@
 import type {
   FieldErrors,
+  GameAction,
+  GameSessionState,
   HealthResponse,
   LessonDetail,
   LevelIndex,
   LoginPayload,
   PillarStatus,
   RegisterPayload,
+  RoundState,
+  RulesPayload,
   TableRules,
   User,
 } from './types'
@@ -70,9 +74,14 @@ export const api = {
     login: (payload: LoginPayload) => post<User>('/users/login/', payload),
     register: (payload: RegisterPayload) => post<User>('/users/register/', payload),
     logout: () => post<void>('/users/logout/'),
+    reload: () => post<User>('/users/reload/'),
   },
   game: {
     defaultRules: () => get<TableRules>('/game/rules/'),
+    current: () => get<GameSessionState>('/game/sessions/current/'),
+    newSession: (rules: RulesPayload) => post<GameSessionState>('/game/sessions/', rules),
+    deal: (sessionId: number, bet: number) => post<RoundState>(`/game/sessions/${sessionId}/rounds/`, { bet }),
+    act: (roundId: number, action: GameAction) => post<RoundState>(`/game/rounds/${roundId}/actions/`, { action }),
   },
   academy: {
     levels: () => get<LevelIndex[]>('/academy/levels/'),

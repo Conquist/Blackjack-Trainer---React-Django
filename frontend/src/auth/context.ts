@@ -10,6 +10,10 @@ export type AuthValue = AuthState & {
   login: (payload: LoginPayload) => Promise<void>
   register: (payload: RegisterPayload) => Promise<void>
   logout: () => Promise<void>
+  /** Actualiza el saldo mostrado tras una jugada (la API lo devuelve en cada respuesta de la mesa). */
+  setBalance: (balance: string) => void
+  /** Recarga el saldo virtual hasta 1.000 fichas. */
+  reload: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthValue | null>(null)
