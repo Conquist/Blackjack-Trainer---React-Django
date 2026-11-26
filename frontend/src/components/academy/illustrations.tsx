@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Card, CardBack, type Suit } from '../Card'
 import { hiloValue, signed } from './format'
+import { StrategyTable } from './StrategyTable'
 
 /*
  * Ilustraciones de las lecciones. El backend guarda una clave (Lesson.illustration) y aquí se
@@ -64,53 +65,23 @@ function Flow({ steps }: { steps: string[] }) {
   )
 }
 
-const MOVES = {
-  P: { short: 'P', label: 'Pedir', cls: 'bg-[#c9405a] text-white' },
-  S: { short: 'Pl', label: 'Plantarse', cls: 'bg-[#2c8f5a] text-white' },
-  D: { short: 'D', label: 'Doblar', cls: 'bg-[#d9a227] text-[#1b1b1b]' },
-  R: { short: 'R', label: 'Rendirse', cls: 'bg-[#5a6f80] text-white' },
-} as const
-const UPCARDS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A']
-const HARD_ROWS: [string, string][] = [
-  ['11', 'DDDDDDDDDD'],
-  ['12', 'PPSSSPPPPP'],
-  ['13', 'SSSSSPPPPP'],
-  ['14', 'SSSSSPPPPP'],
-  ['15', 'SSSSSPPPRP'],
-  ['16', 'SSSSSPPRRR'],
-]
-
-function StrategyGrid() {
+/** Lista de pares regla/valor, para resumir las reglas de una mesa. */
+function RuleList({ rows }: { rows: [rule: string, value: string, good?: boolean][] }) {
   return (
-    <div className="grid justify-items-center gap-3">
-      <div className="grid grid-cols-[40px_repeat(10,28px)] gap-[3px] font-mono text-[0.72rem] font-bold">
-        <div />
-        {UPCARDS.map((u) => (
-          <div key={u} className="grid h-[26px] place-items-center opacity-70">{u}</div>
-        ))}
-        {HARD_ROWS.map(([total, row]) => (
-          <div key={total} className="contents">
-            <div className="grid h-[26px] place-items-center opacity-70">{total}</div>
-            {[...row].map((m, i) => {
-              const move = MOVES[m as keyof typeof MOVES]
-              return (
-                <div key={i} className={`grid h-[26px] place-items-center rounded ${move.cls}`}>{move.short}</div>
-              )
-            })}
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-wrap justify-center gap-3 text-[0.78rem]">
-        {Object.values(MOVES).map((m) => (
-          <span key={m.label}>
-            <i className={`mr-1.5 inline-block size-2.5 rounded-[2px] align-[-1px] ${m.cls}`} />
-            {m.short} {m.label}
-          </span>
-        ))}
-      </div>
-    </div>
+    <dl className="grid w-[min(100%,460px)] grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-[0.86rem]">
+      {rows.map(([rule, value, good]) => (
+        <div key={rule} className="contents">
+          <dt className="opacity-85">{rule}</dt>
+          <dd className={`m-0 text-right font-semibold ${good === false ? 'text-bad' : good ? 'text-good' : ''}`}>{value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
+
+const Back = ({ rank, suit }: { rank: string; suit: '♠' | '♥' | '♦' | '♣' }) => (
+  <div className="flex gap-2"><Card rank={rank} suit={suit} /><CardBack /></div>
+)
 
 const HILO_GROUPS = [
   { value: 1, codes: ['2♠', '3♥', '4♣', '5♦', '6♠'], tone: 'text-good', caption: 'Cartas bajas: favorecen a la banca.' },
@@ -186,29 +157,154 @@ const ILLUSTRATIONS: Record<string, { label: string; render: () => ReactNode; wi
     label: 'La banca pide carta con 16 o menos y se planta con 17 o más',
     render: () => <Flow steps={['Banca con 16 o menos', 'Pide carta', '17 o más', 'Se planta']} />,
   },
-  'strategy-grid': {
-    label: 'Tabla de estrategia básica para manos duras de 11 a 16 según la carta de la banca',
-    render: () => <StrategyGrid />,
-  },
-  'double-split': {
-    label: 'Ejemplos de doblar y dividir: 11 contra 6, pareja de ases y pareja de dieces',
+  'hit-stand': {
+    label: 'Pedir o plantarse: 13 contra un 6 se planta y 13 contra un 10 se pide',
     render: () => (
       <>
-        <Fig caption={<>11 vs 6 · <Ok>Doblar</Ok></>}><Hand codes={['6♣', '5♥']} /></Fig>
-        <Fig caption={<>Ases · <Ok>Dividir siempre</Ok></>}><Hand codes={['A♠', 'A♦']} /></Fig>
-        <Fig caption={<>20 · <Ko>Nunca dividir</Ko></>}><Hand codes={['10♠', '10♥']} /></Fig>
+        <Fig caption={<>13 vs 6 · <Ok>Plantarse</Ok></>}><Hand codes={['10♣', '3♦']} /></Fig>
+        <Fig caption="Banca: 6"><Back rank="6" suit="♥" /></Fig>
+        <Fig><Big>·</Big></Fig>
+        <Fig caption={<>13 vs 10 · <Ko>Pedir</Ko></>}><Hand codes={['9♠', '4♥']} /></Fig>
+        <Fig caption="Banca: 10"><Back rank="10" suit="♣" /></Fig>
+      </>
+    ),
+  },
+  'double-down': {
+    label: 'Doblar: con 11 contra un 6 se duplica la apuesta y se recibe una sola carta',
+    render: () => (
+      <>
+        <Fig caption="Tu mano: 11"><Hand codes={['6♣', '5♥']} /></Fig>
+        <Fig caption="apuesta doble"><Big tone="ok">× 2</Big></Fig>
+        <Fig caption="una sola carta más"><Hand codes={['6♣', '5♥', 'K♠']} /></Fig>
+      </>
+    ),
+  },
+  'split-pair': {
+    label: 'Separar: una pareja de ochos se convierte en dos manos',
+    render: () => (
+      <>
+        <Fig caption="16 · el peor total"><Hand codes={['8♠', '8♥']} /></Fig>
+        <Fig><Big>→</Big></Fig>
+        <Fig caption="Mano 1"><Hand codes={['8♠', '3♦']} /></Fig>
+        <Fig caption="Mano 2"><Hand codes={['8♥', 'K♣']} /></Fig>
       </>
     ),
   },
   surrender: {
-    label: '16 contra un 10 de la banca: rendirse',
+    label: 'Rendirse: 16 contra un 10 de la banca, recuperas la mitad de la apuesta',
     render: () => (
       <>
         <Fig caption="Tu mano: 16"><Hand codes={['10♣', '6♠']} /></Fig>
         <Fig><Big>vs</Big></Fig>
-        <Fig caption={<>Banca: 10 · <b>Rendirse</b></>}>
-          <div className="flex gap-2"><Card rank="K" suit="♥" /><CardBack /></div>
-        </Fig>
+        <Fig caption={<>Banca: 10 · <b>Rendirse</b>: recuperas la mitad</>}><Back rank="K" suit="♥" /></Fig>
+      </>
+    ),
+  },
+  insurance: {
+    label: 'El seguro: con la banca mostrando un As, apuesta de la mitad que paga 2 a 1',
+    render: () => (
+      <>
+        <Fig caption="Banca muestra As"><Back rank="A" suit="♠" /></Fig>
+        <Fig caption="hasta la mitad de tu apuesta"><Big>Seguro</Big></Fig>
+        <Fig caption={<>si tiene blackjack · <Ko>sin conteo, no lo tomes</Ko></>}><Big>2:1</Big></Fig>
+      </>
+    ),
+  },
+  'deck-count': {
+    label: 'Cuánto mejora la partida para el jugador con menos barajas, frente a 8 barajas',
+    render: () => (
+      <Bars rows={[['1 baraja', 100, '+0,48 %'], ['2 barajas', 40, '+0,19 %'], ['4 barajas', 13, '+0,06 %'], ['6 barajas', 4, '+0,02 %'], ['8 barajas', 0, '0 %']]} />
+    ),
+  },
+  'soft-17': {
+    label: 'Soft 17 de la banca: con S17 se planta y con H17 pide',
+    render: () => (
+      <>
+        <Fig caption="Banca: A + 6 = 17 blando"><Hand codes={['A♥', '6♣']} /></Fig>
+        <Fig caption={<><Ok>S17</Ok> · se planta</>}><Big>S17</Big></Fig>
+        <Fig caption={<><Ko>H17</Ko> · pide (+0,2 % para la casa)</>}><Big>H17</Big></Fig>
+      </>
+    ),
+  },
+  payout: {
+    label: 'Pago del blackjack: con 10 fichas, 3:2 paga 15 y 6:5 paga 12',
+    render: () => (
+      <>
+        <Fig caption="Apuestas 10"><Hand codes={['A♠', 'K♥']} /></Fig>
+        <Fig caption={<><Ok>3:2</Ok> · cobras 15</>}><Big tone="ok">+15</Big></Fig>
+        <Fig caption={<><Ko>6:5</Ko> · cobras 12 (+1,4 % para la casa)</>}><Big>+12</Big></Fig>
+      </>
+    ),
+  },
+  'table-options': {
+    label: 'Cuánto cambian la ventaja las opciones de doblar, separar y rendirse',
+    render: () => (
+      <RuleList
+        rows={[
+          ['Sin doblar tras separar', '−0,14 %', false],
+          ['Rendición tardía', '+0,07 %', true],
+          ['Rendición temprana contra As', '+0,39 %', true],
+          ['Separar hasta 4 manos', 'habitual'],
+          ['Ases separados: una sola carta', 'habitual'],
+        ]}
+      />
+    ),
+  },
+  'hole-card': {
+    label: 'Carta oculta: en el juego americano la banca mira si tiene blackjack; en el europeo recibe la segunda carta al final',
+    render: () => (
+      <>
+        <Fig caption={<>Americano · <Ok>la banca mira</Ok> si tiene blackjack</>}><Back rank="A" suit="♦" /></Fig>
+        <Fig caption={<>Europeo · la segunda carta llega <Ko>al final</Ko></>}><Hand codes={['A♦']} /></Fig>
+      </>
+    ),
+  },
+  'house-rules': {
+    label: 'Reglas por defecto de la mesa de esta plataforma',
+    render: () => (
+      <RuleList
+        rows={[
+          ['Barajas', '6'],
+          ['Soft 17 de la banca', 'se planta (S17)'],
+          ['Pago del blackjack', '3:2'],
+          ['Doblar', 'dos cartas cualesquiera'],
+          ['Doblar tras separar', 'sí'],
+          ['Separar', 'hasta 4 manos'],
+          ['Carta oculta', 'sí, la banca mira'],
+          ['Seguro', 'sí'],
+          ['Rendición', 'desactivada (configurable)'],
+          ['Apuestas', '10 a 500 fichas'],
+        ]}
+      />
+    ),
+  },
+  'strategy-grid': {
+    label: 'Tabla completa de estrategia básica: manos duras, manos blandas y pares según la carta de la banca',
+    render: () => <StrategyTable blocks={['hard', 'soft', 'pairs']} />,
+    wide: true,
+  },
+  'strategy-hard': {
+    label: 'Estrategia básica para manos duras, de 5–8 a 17–20',
+    render: () => <StrategyTable blocks={['hard']} />,
+    wide: true,
+  },
+  'strategy-soft': {
+    label: 'Estrategia básica para manos blandas, de A,2 a A,9',
+    render: () => <StrategyTable blocks={['soft']} />,
+    wide: true,
+  },
+  'strategy-pairs': {
+    label: 'Estrategia básica para pares, de 2,2 a A,A',
+    render: () => <StrategyTable blocks={['pairs']} />,
+    wide: true,
+  },
+  'surrender-spots': {
+    label: 'Cuándo rendirse con S17: 16 contra 9, 10 o As y 15 contra 10',
+    render: () => (
+      <>
+        <Fig caption={<>16 vs 9, 10, As · <b>Rendirse</b></>}><Hand codes={['10♣', '6♠']} /></Fig>
+        <Fig caption={<>15 vs 10 · <b>Rendirse</b></>}><Hand codes={['9♦', '6♥']} /></Fig>
+        <Fig caption={<>8,8 · <Ok>separar, no rendirse</Ok></>}><Hand codes={['8♠', '8♦']} /></Fig>
       </>
     ),
   },

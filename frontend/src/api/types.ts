@@ -86,8 +86,11 @@ export interface LessonLink {
   title: string
 }
 
+/** Bloque del cuerpo de una lección: un párrafo o una lista. */
+export type LessonBlock = string | { type: 'list'; items: string[] }
+
 export interface LessonDetail extends LessonSummary {
-  body: string[]
+  body: LessonBlock[]
   /** Clave de components/academy/illustrations.tsx ('' si no tiene). */
   illustration: string
   quiz: LessonQuiz | null

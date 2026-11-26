@@ -54,9 +54,17 @@ export function LessonView({ slug, scrollIntoView = false }: { slug: string; scr
       <h2 className="text-[1.6rem] font-extrabold tracking-[-0.02em]">{lesson.title}</h2>
 
       <div className="grid max-w-[66ch] gap-3">
-        {lesson.body.map((paragraph, i) => (
-          <p key={i}>{paragraph}</p>
-        ))}
+        {lesson.body.map((block, i) =>
+          typeof block === 'string' ? (
+            <p key={i}>{block}</p>
+          ) : (
+            <ul key={i} className="grid list-disc gap-1.5 pl-5 marker:text-felt">
+              {block.items.map((item, j) => (
+                <li key={j}>{item}</li>
+              ))}
+            </ul>
+          ),
+        )}
       </div>
 
       <Illustration name={lesson.illustration} />

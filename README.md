@@ -126,7 +126,7 @@ El diagrama completo y el porqué de cada decisión están en [docs/db.md](docs/
 | App | Tablas | Para qué sirven |
 |---|---|---|
 | `users` | `User`, `BalanceTransaction` | El usuario con su saldo virtual (empieza con 1.000 fichas y nunca baja de 0), su nivel de experiencia y el historial de movimientos del saldo (apuestas, pagos, recargas). |
-| `academy` | `Level`, `Lesson` | Los 6 niveles y sus lecciones, ordenadas. El texto se guarda como lista de párrafos y la ilustración como una clave que pinta el frontend. |
+| `academy` | `Level`, `Lesson` | Los 7 niveles y sus 28 lecciones, ordenadas. El texto se guarda como lista de bloques (párrafos y listas) y la ilustración como una clave que pinta el frontend. |
 | `game` | `GameSession` → `Round` → `Hand` → `Decision` | Una partida guarda las reglas con las que se jugó (barajas, S17/H17, 3:2 o 6:5, rendición, seguro...). Cada ronda tiene una o varias manos (más de una si divides) y cada mano guarda las decisiones del jugador junto a la jugada correcta. |
 | `training` | `TrainingSession` → `TrainingAttempt` | Cada ejercicio (Running Count, True Count o Estrategia básica) y cada intento, con su acierto y su tiempo de respuesta. |
 | `progress` | (ninguna) | Las estadísticas se calcularán a partir de `Decision` y `TrainingAttempt`, sin duplicar datos. |
@@ -145,7 +145,7 @@ Desde `backend/` y con el venv activado (`source .venv/bin/activate`):
 2. **Crear las tablas en tu base de datos local** (`db.sqlite3`) y verlas en el admin:
    ```bash
    python manage.py migrate
-   python manage.py seed_academy     # carga las 15 lecciones de la academia
+   python manage.py seed_academy     # carga las 28 lecciones de la academia
    python manage.py createsuperuser
    python manage.py runserver        # http://localhost:8000/admin/
    ```
@@ -194,7 +194,7 @@ Los valores por defecto sirven para desarrollo local. Para cambiarlos:
 .venv/bin/pytest                 # tests (pytest + pytest-django), sin los de Docker
 .venv/bin/pytest -m docker       # integración con Docker (~1 min: build, healthcheck, persistencia)
 python manage.py export_schema   # regenera docs/schema.sql tras migrar
-python manage.py seed_academy    # carga o actualiza la academia (idempotente; Docker lo hace al arrancar)
+python manage.py seed_academy    # carga o actualiza la academia y retira lo que ya no está (Docker lo hace al arrancar)
 python manage.py makemigrations  # tras cambiar modelos
 
 # Frontend

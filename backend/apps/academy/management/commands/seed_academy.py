@@ -10,10 +10,19 @@ _SHIFT = 1000
 
 
 class Command(BaseCommand):
-    help = "Carga o actualiza el contenido de la academia (apps/academy/content.py). Es idempotente."
+    help = (
+        "Carga o actualiza el contenido de la academia (apps/academy/content.py) y retira las lecciones "
+        "y niveles que ya no están en él. Es idempotente."
+    )
 
     @transaction.atomic
     def handle(self, *args, **options):
+        level_slugs = [lv["slug"] for lv in LEVELS]
+        lesson_slugs = [ls["slug"] for lv in LEVELS for ls in lv["lessons"]]
+        # Primero lo retirado (las lecciones antes que los niveles: Level es PROTECT).
+        Lesson.objects.exclude(slug__in=lesson_slugs).delete()
+        Level.objects.exclude(slug__in=level_slugs).delete()
+
         Level.objects.update(number=F("number") + _SHIFT)
         Lesson.objects.update(order=F("order") + _SHIFT)
 

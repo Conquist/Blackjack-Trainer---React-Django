@@ -212,3 +212,19 @@ def test_volver_a_ejecutarlo_restaura_el_contenido_editado():
 
 def test_informa_de_lo_cargado():
     assert "7 niveles y 28 lecciones" in seed()
+
+
+def test_borra_lo_que_ya_no_esta_en_el_contenido():
+    # Una BD con el temario antiguo: lecciones y niveles que el contenido nuevo ya no tiene.
+    seed()
+    Lesson.objects.create(
+        level=Level.objects.get(number=1), order=99, slug="leccion-retirada", title="Lección retirada", reading_minutes=5
+    )
+    Level.objects.create(number=99, slug="nivel-retirado", title="Nivel retirado")
+
+    seed()
+
+    assert not Lesson.objects.filter(slug="leccion-retirada").exists()
+    assert not Level.objects.filter(slug="nivel-retirado").exists()
+    assert Lesson.objects.count() == TOTAL_LESSONS
+    assert Level.objects.count() == 7

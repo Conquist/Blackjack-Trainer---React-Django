@@ -17,7 +17,7 @@ export function LearnPage() {
       <PageHeader
         eyebrow="Aprender"
         title="Academia"
-        intro="Seis niveles, de las reglas al conteo de cartas. Puedes leer cualquier lección cuando quieras y en el orden que prefieras."
+        intro="Siete niveles, de las reglas al conteo de cartas. Puedes leer cualquier lección cuando quieras y en el orden que prefieras."
       />
       {index.status === 'loading' && <p className="text-muted">Cargando la academia…</p>}
       {index.status === 'error' && (
