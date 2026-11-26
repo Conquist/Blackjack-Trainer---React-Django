@@ -1,0 +1,134 @@
+# Modelo de datos
+
+Base de datos SQLite gestionada con el ORM de Django. El SQL de creación de tablas está en [schema.sql](schema.sql), generado con `python manage.py export_schema` (que usa `sqlmigrate`). Un test falla si el archivo no está al día.
+
+## Diagrama ER
+
+```mermaid
+erDiagram
+    User ||--o{ BalanceTransaction : "movimientos"
+    User ||--o{ GameSession : "partidas"
+    User ||--o{ TrainingSession : "entrenamientos"
+    GameSession ||--o{ Round : "rondas"
+    Round ||--o{ Hand : "manos"
+    Round |o--o{ BalanceTransaction : "origen"
+    Hand ||--o{ Decision : "decisiones"
+    TrainingSession ||--o{ TrainingAttempt : "intentos"
+    Level ||--o{ Lesson : "lecciones"
+
+    User {
+        bigint id PK
+        varchar username UK
+        varchar email "único sin mayúsculas, si no está vacío"
+        decimal virtual_balance "1000.00, >= 0"
+        varchar experience_level "none | basic | counter (basic)"
+    }
+    BalanceTransaction {
+        bigint id PK
+        bigint user_id FK
+        varchar kind "initial | bet | payout | reload"
+        decimal amount "!= 0"
+        decimal balance_after ">= 0"
+        bigint round_id FK "nullable, SET NULL"
+        datetime created_at
+    }
+    Level {
+        bigint id PK
+        smallint number UK ">= 1"
+        varchar title
+        varchar slug UK
+    }
+    Lesson {
+        bigint id PK
+        bigint level_id FK "PROTECT"
+        smallint order ">= 1, único por nivel"
+        varchar slug UK
+        varchar title
+        smallint reading_minutes ">= 1"
+        json body "lista de párrafos"
+        varchar illustration "clave del componente"
+        json quiz "nullable"
+    }
+    GameSession {
+        bigint id PK
+        bigint user_id FK
+        smallint decks "1..8 (6)"
+        bool dealer_hits_soft_17 "false = S17"
+        varchar blackjack_payout "3:2 | 6:5"
+        bool double_after_split "true"
+        bool surrender "false"
+        bool insurance "true"
+        smallint max_splits "0..4 (3)"
+        float penetration "0.5..0.9 (0.75)"
+        int min_bet ">= 1"
+        int max_bet ">= min_bet"
+        json shoe "cartas restantes"
+        datetime started_at
+        datetime ended_at "nullable"
+    }
+    Round {
+        bigint id PK
+        bigint session_id FK
+        int number ">= 1, único por partida"
+        varchar status "in_progress | settled"
+        json dealer_cards
+        decimal insurance_bet ">= 0"
+        decimal net_result "nullable"
+        int running_count_at_start
+        datetime created_at
+        datetime settled_at "nullable"
+    }
+    Hand {
+        bigint id PK
+        bigint round_id FK
+        smallint index "único por ronda; >0 tras dividir"
+        json cards
+        decimal bet "> 0"
+        bool doubled
+        varchar outcome "pending | win | lose | push | blackjack | surrender | bust"
+        decimal payout "nullable"
+    }
+    Decision {
+        bigint id PK
+        bigint hand_id FK
+        smallint order ">= 1, único por mano"
+        smallint player_total "2..21"
+        bool is_soft
+        bool is_pair
+        smallint dealer_upcard "2..11 (As = 11)"
+        varchar action "hit | stand | double | split | surrender"
+        varchar correct_action "mismas opciones"
+        bool is_correct "== (action = correct_action)"
+        datetime created_at
+    }
+    TrainingSession {
+        bigint id PK
+        bigint user_id FK
+        varchar mode "running_count | true_count | basic_strategy"
+        json settings "velocidad, nº de cartas..."
+        datetime started_at
+        datetime finished_at "nullable"
+    }
+    TrainingAttempt {
+        bigint id PK
+        bigint session_id FK
+        int order ">= 1, único por sesión"
+        json prompt "cartas, RC y barajas, mano..."
+        varchar expected_answer
+        varchar user_answer
+        bool is_correct
+        int response_ms ">= 0"
+        datetime created_at
+    }
+```
+
+## Decisiones
+
+- **Un usuario, un saldo.** `User.virtual_balance` es el saldo actual y nunca baja de 0. `BalanceTransaction` es el historial de movimientos; cada uno guarda el saldo resultante para poder auditarlo. Todo es virtual: no hay dinero real.
+- **Las reglas se copian en cada partida.** `GameSession` guarda sus reglas (los valores por defecto salen de `apps/game/rules.py`), porque la jugada correcta y los pagos dependen de ellas. La rendición está desactivada por defecto y se puede activar por partida.
+- **Cartas en JSON.** Zapato, cartas de la banca y de cada mano son listas JSON. Solo las lee el motor de juego y no se consultan con SQL.
+- **`Decision.is_correct` es redundante a propósito.** Acelera las agregaciones de precisión; una restricción `CHECK` garantiza que coincide con `action = correct_action`.
+- **Las estadísticas no se guardan.** Se calculan al vuelo desde `Decision` y `TrainingAttempt` (con índices en las fechas y en la situación de la mano). Así no hay datos duplicados que se desincronicen. Por eso `progress` no tiene modelos.
+- **La academia está abierta.** No hay tabla de lecciones desbloqueadas ni de rachas. Los niveles no se pueden borrar mientras tengan lecciones (`PROTECT`).
+- **Borrados.** Borrar un usuario borra en cascada todo lo suyo. Borrar una ronda conserva sus movimientos de saldo con `round = NULL`.
+- **Validación en la base de datos.** Rangos, opciones válidas y unicidades son restricciones `CHECK` y `UNIQUE`, no solo validaciones de formulario: la base de datos rechaza datos incoherentes vengan de donde vengan.

@@ -44,7 +44,7 @@ blackjack-trainer/
 
 ## Requisitos
 
-- Python 3.12 o superior
+- Python 3.13 (Django 6.1 requiere 3.12 o superior)
 - Node.js 20.19 o superior (recomendado 22)
 
 ## Puesta en marcha
@@ -57,7 +57,7 @@ Abre dos terminales.
 cd backend
 python -m venv .venv
 source .venv/bin/activate        # En Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python manage.py migrate
 python manage.py createsuperuser # opcional, para entrar en /admin/
 python manage.py runserver
@@ -95,7 +95,8 @@ Los valores por defecto sirven para desarrollo local. Para cambiarlos:
 
 ```bash
 # Backend
-python manage.py test            # tests de la API
+.venv/bin/pytest                 # tests (pytest + pytest-django)
+python manage.py export_schema   # regenera docs/schema.sql tras migrar
 python manage.py makemigrations  # tras cambiar modelos
 
 # Frontend
