@@ -48,3 +48,20 @@ class Lesson(models.Model):
 
     def __str__(self):
         return self.title
+
+    # Orden global de la academia: nivel y, dentro del nivel, orden. Admite huecos en la numeración.
+    def previous_in_academy(self):
+        n, o = self.level.number, self.order
+        return (
+            Lesson.objects.filter(Q(level__number__lt=n) | Q(level__number=n, order__lt=o))
+            .order_by("-level__number", "-order")
+            .first()
+        )
+
+    def next_in_academy(self):
+        n, o = self.level.number, self.order
+        return (
+            Lesson.objects.filter(Q(level__number__gt=n) | Q(level__number=n, order__gt=o))
+            .order_by("level__number", "order")
+            .first()
+        )
