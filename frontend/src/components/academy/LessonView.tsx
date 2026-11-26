@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useApi } from '../../hooks/useApi'
@@ -8,8 +9,14 @@ import { LessonQuiz } from './LessonQuiz'
  * Lección completa. Se monta con `key={slug}`: al cambiar de lección se vuelve a pedir
  * y el test opcional empieza de cero.
  */
-export function LessonView({ slug }: { slug: string }) {
+export function LessonView({ slug, scrollIntoView = false }: { slug: string; scrollIntoView?: boolean }) {
   const state = useApi(() => api.academy.lesson(slug))
+  const article = useRef<HTMLElement>(null)
+  const loaded = state.status === 'success'
+
+  useEffect(() => {
+    if (loaded && scrollIntoView) article.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }, [loaded, scrollIntoView])
 
   if (state.status === 'loading') {
     return (
@@ -34,7 +41,7 @@ export function LessonView({ slug }: { slug: string }) {
 
   const lesson = state.data
   return (
-    <article className="panel grid gap-[18px]">
+    <article ref={article} className="panel grid scroll-mt-20 gap-[18px]">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <p className="eyebrow">
           Nivel {lesson.level.number} · {lesson.level.title}

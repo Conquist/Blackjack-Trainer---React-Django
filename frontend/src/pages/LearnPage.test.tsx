@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createFakeBackend } from '../test/fakeBackend'
 import { renderApp } from '../test/renderApp'
 
@@ -109,6 +109,24 @@ describe('Pantalla Aprender (academia)', () => {
     await user.click(within(stepper()).getByRole('link', { name: /El valor de las cartas/ }))
     expect(await screen.findByText('Nivel 1 · Reglas del juego')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('El valor de las cartas')
+  })
+
+  it('al cambiar de lección lleva la vista a la lección, pero no al entrar en la página', async () => {
+    const scrolled: Element[] = []
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this)
+    })
+    loggedIn()
+    const user = userEvent.setup()
+    renderApp('/aprender/el-objetivo')
+    await lessonTitle()
+    expect(scrolled).toHaveLength(0)
+
+    await user.click(within(stepper()).getByRole('link', { name: /El valor de las cartas/ }))
+    await screen.findByRole('heading', { level: 2, name: 'El valor de las cartas' })
+
+    expect(scrolled).toHaveLength(1)
+    expect(scrolled[0]).toBe(screen.getByRole('article'))
   })
 
   it('con un slug que no existe avisa y deja volver a la academia', async () => {

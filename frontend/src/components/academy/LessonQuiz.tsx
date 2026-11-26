@@ -23,7 +23,7 @@ export function LessonQuiz({ quiz }: { quiz: Quiz }) {
               type="button"
               aria-pressed={selected}
               onClick={() => setChosen(option)}
-              className={`btn-ghost min-w-14 border border-transparent font-mono ${tone}`}
+              className={`btn-ghost min-w-14 border border-transparent ${tone}`}
             >
               {signed(option)}
             </button>
