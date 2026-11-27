@@ -60,7 +60,7 @@ describe('Pantalla /login', () => {
     await user.type(screen.getByLabelText('Contraseña'), PASSWORD)
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
-    expect(await screen.findByRole('heading', { name: 'Progresar' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Tu progreso' })).toBeInTheDocument()
   })
 
   it('con sesión iniciada, /login lleva al inicio', async () => {

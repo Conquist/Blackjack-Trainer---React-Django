@@ -1,7 +1,8 @@
 import { vi } from 'vitest'
-import type { HiLoCount, RoundState, TableRules } from '../api/types'
+import type { HiLoCount, RoundState, TableRules, TrainingProgress } from '../api/types'
 import { academyFixture, type FakeLesson, type FakeLevel } from './academyData'
 import { defaultRules, freshCount } from './gameData'
+import { emptyProgress } from './progressData'
 
 /** Respuesta guionizada de la mesa: el estado de la ronda o un error de la API. */
 export type FakeReply = RoundState | { status: number; body: unknown }
@@ -103,6 +104,8 @@ export function createFakeBackend(
     academyDown?: boolean
     game?: FakeGame
     training?: FakeTraining
+    /** Estadísticas de /api/progress/training/ o un error de la API. Por defecto, las de un usuario sin datos. */
+    progress?: TrainingProgress | { status: number; body: unknown }
   } = {},
 ) {
   let nextId = 1
@@ -216,6 +219,11 @@ export function createFakeBackend(
     }
     if (method === 'GET' && path === '/api/users/me/') {
       return state.current ? json(200, publicUser(state.current)) : json(401, { detail: 'No autenticado.' })
+    }
+    if (method === 'GET' && path === '/api/progress/training/') {
+      if (!state.current) return json(401, { detail: 'No autenticado.' })
+      const progress = opts.progress ?? emptyProgress()
+      return 'status' in progress ? json(progress.status, progress.body) : json(200, progress)
     }
 
     if (method === 'POST' && headers.get('X-CSRFToken') !== CSRF_TOKEN) {
