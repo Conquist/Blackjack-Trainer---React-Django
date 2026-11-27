@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Decision, RoundState } from '../api/types'
@@ -427,6 +427,30 @@ describe('Ayudas de la mesa', () => {
     await user.click(countToggle())
     expect(hud()).not.toBeInTheDocument()
   })
+
+  it('las ayudas se recuerdan al salir y volver a la mesa', async () => {
+    const user = userEvent.setup()
+    await openTable()
+    await user.click(countToggle())
+    await user.click(correction())
+    cleanup()
+
+    await openTable()
+    expect(countToggle()).toBeChecked()
+    expect(correction()).not.toBeChecked()
+    expect(hud()).toBeInTheDocument()
+  })
+
+  it.each(['{roto', '"texto"', '{"correction": "sí", "count": 1}'])(
+    'con ayudas guardadas no válidas (%s) se usan las de por defecto',
+    async (stored) => {
+      localStorage.setItem('bjt.helps', stored)
+      await openTable()
+
+      expect(correction()).toBeChecked()
+      expect(countToggle()).not.toBeChecked()
+    },
+  )
 
   it('el conteo de la partida se ve antes de la primera ronda', async () => {
     const user = userEvent.setup()

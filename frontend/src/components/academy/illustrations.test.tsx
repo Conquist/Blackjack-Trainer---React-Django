@@ -87,21 +87,23 @@ describe('Ilustraciones de la academia', () => {
 
 /*
  * Estrategia básica para 6 barajas, S17, blackjack 3:2, doblar con dos cartas cualesquiera,
- * doblar tras separar y rendición tardía (las reglas por defecto de apps/game/rules.py).
+ * doblar tras separar y rendición temprana (las reglas por defecto de apps/game/rules.py).
  * Columnas: carta visible de la banca 2, 3, 4, 5, 6, 7, 8, 9, 10, A.
  */
 const row = (header: string, moves: string) => [header, ...moves.split(' ')]
 const HARD = [
-  row('5–8', 'P P P P P P P P P P'),
+  row('5–7', 'P P P P P P P P P R'),
+  row('8', 'P P P P P P P P P P'),
   row('9', 'P D D D D P P P P P'),
   row('10', 'D D D D D D D D P P'),
   row('11', 'D D D D D D D D D P'),
-  row('12', 'P P Pl Pl Pl P P P P P'),
-  row('13', 'Pl Pl Pl Pl Pl P P P P P'),
-  row('14', 'Pl Pl Pl Pl Pl P P P P P'),
-  row('15', 'Pl Pl Pl Pl Pl P P P R P'),
+  row('12', 'P P Pl Pl Pl P P P P R'),
+  row('13', 'Pl Pl Pl Pl Pl P P P P R'),
+  row('14', 'Pl Pl Pl Pl Pl P P P R R'),
+  row('15', 'Pl Pl Pl Pl Pl P P P R R'),
   row('16', 'Pl Pl Pl Pl Pl P P R R R'),
-  row('17–20', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl'),
+  row('17', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Rpl'),
+  row('18–20', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl'),
 ]
 const SOFT = [
   row('A,2', 'P P P D D P P P P P'),
@@ -115,12 +117,12 @@ const SOFT = [
 ]
 const PAIRS = [
   row('2,2', 'S S S S S S P P P P'),
-  row('3,3', 'S S S S S S P P P P'),
+  row('3,3', 'S S S S S S P P P R'),
   row('4,4', 'P P P S S P P P P P'),
   row('5,5', 'D D D D D D D D P P'),
-  row('6,6', 'S S S S S P P P P P'),
-  row('7,7', 'S S S S S S P P P P'),
-  row('8,8', 'S S S S S S S S S S'),
+  row('6,6', 'S S S S S P P P P R'),
+  row('7,7', 'S S S S S S P P R R'),
+  row('8,8', 'S S S S S S S S RS RS'),
   row('9,9', 'S S S S S Pl S S Pl Pl'),
   row('10,10', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl'),
   row('A,A', 'S S S S S S S S S S'),
@@ -165,7 +167,7 @@ describe('Tabla de estrategia básica', () => {
       'blackjack 3:2',
       'doblar con dos cartas cualesquiera',
       'doblar tras separar',
-      'rendición tardía',
+      'rendición temprana',
       'la banca mira si tiene blackjack',
     ]) {
       expect(variant).toHaveTextContent(rule)
@@ -183,7 +185,21 @@ describe('Tabla de estrategia básica', () => {
       'Dp Doblar (si no se puede, plantarse)',
       'S Separar',
       'R Rendirse (si no se puede, pedir)',
+      'Rpl Rendirse (si no se puede, plantarse)',
+      'RS Rendirse (si no se puede, separar)',
     ])
+  })
+
+  it('explica qué hacer si la banca ya ha mirado y qué cambia con H17', () => {
+    render(<Illustration name="strategy-grid" />)
+
+    expect(
+      screen.getByText(
+        'Las R son de rendición temprana, antes de que la banca mire si tiene blackjack. Si ya ha mirado ' +
+          '(rendición tardía), ríndete solo con 16 contra 9, 10 o As y con 15 contra 10; en las demás, haz la segunda opción.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/En las mesas H17 .* cambian cuatro casillas/)).toBeInTheDocument()
   })
 
   it.each([

@@ -421,3 +421,59 @@ class TestEnLaRonda:
         r = deal(("10S", "7H"), ("9D", "KC"))
         r.act("stand")
         assert basic_strategy(r) is None
+
+
+# Tabla de la academia (frontend/src/components/academy/StrategyTable.tsx): 6 barajas, S17, DAS y
+# rendición temprana, con sus códigos (P pedir, Pl plantarse, D y Dp doblar, S separar y las R,
+# rendirse). Tiene que decir lo mismo que el motor antes de que la banca mire.
+ACADEMY_ACTIONS = {"P": "hit", "Pl": "stand", "D": "double", "Dp": "double", "S": "split",
+                   "R": "surrender", "Rpl": "surrender", "RS": "surrender"}
+ACADEMY = {
+    "hard": {
+        (5, 6, 7): "P P P P P P P P P R",
+        (8,): "P P P P P P P P P P",
+        (9,): "P D D D D P P P P P",
+        (10,): "D D D D D D D D P P",
+        (11,): "D D D D D D D D D P",
+        (12,): "P P Pl Pl Pl P P P P R",
+        (13,): "Pl Pl Pl Pl Pl P P P P R",
+        (14,): "Pl Pl Pl Pl Pl P P P R R",
+        (15,): "Pl Pl Pl Pl Pl P P P R R",
+        (16,): "Pl Pl Pl Pl Pl P P R R R",
+        (17,): "Pl Pl Pl Pl Pl Pl Pl Pl Pl Rpl",
+        (18, 19): "Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl",
+    },
+    "soft": {
+        (13, 14): "P P P D D P P P P P",
+        (15, 16): "P P D D D P P P P P",
+        (17,): "P D D D D P P P P P",
+        (18,): "Pl Dp Dp Dp Dp Pl Pl P P P",
+        (19, 20): "Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl",
+    },
+    "pairs": {
+        ("2",): "S S S S S S P P P P",
+        ("3",): "S S S S S S P P P R",
+        ("4",): "P P P S S P P P P P",
+        ("5",): "D D D D D D D D P P",
+        ("6",): "S S S S S P P P P R",
+        ("7",): "S S S S S S P P R R",
+        ("8",): "S S S S S S S S RS RS",
+        ("9",): "S S S S S Pl S S Pl Pl",
+        ("10",): "Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl",
+        ("A",): "S S S S S S S S S S",
+    },
+}
+
+
+def test_la_tabla_de_la_academia_es_la_del_motor_con_rendicion_temprana():
+    examples = {"hard": HARD, "soft": SOFT, "pairs": {**PAIRS, "5": ["5C", "5D"], "10": ["10C", "KD"]}}
+    wrong = []
+    for kind, rows in ACADEMY.items():
+        for keys, moves in rows.items():
+            for key in keys:
+                cards = examples[kind][key]
+                for up, code in zip(UPCARDS, moves.split()):
+                    got = correct_action(cards, up, rules(), legal_for(cards, True), early=True)
+                    if got != ACADEMY_ACTIONS[code]:
+                        wrong.append(f"{kind} {key} contra {up[:-1]}: {got} en vez de {code}")
+    assert wrong == []

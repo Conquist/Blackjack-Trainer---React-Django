@@ -74,3 +74,33 @@ def test_true_count(rc, unseen, tc):
 
 def test_true_count_sin_cartas_por_ver():
     assert true_count(5, 0) == 0.0
+
+
+class TestCartaOcultaEnLaRonda:
+    """La carta oculta solo se descuenta mientras sea del zapato actual."""
+
+    def deal(self, cards):
+        from decimal import Decimal
+
+        from apps.game.engine import Round, Shoe
+        from apps.game.rules import TableRules
+
+        return Round(TableRules(decks=1), Shoe(decks=1, seed=3, cards=cards), Decimal("10"))
+
+    def test_mientras_no_se_liquida(self):
+        r = self.deal(["2C", "9D", "3H", "KS", "4D", "5D"])
+        assert r.hidden_cards() == ["KS"]
+        r.act("stand")
+        assert r.hidden_cards() == []
+
+    def test_si_se_baraja_a_mitad_de_ronda_ya_no_es_de_este_zapato(self):
+        from apps.game.engine import Round
+
+        r = self.deal(["2C", "9D", "3H", "KS"])  # 5 contra 9: pedir no puede pasarse
+        r.act("hit")  # el zapato está vacío: se baraja otro
+        assert r.phase == "player"
+        assert r.hidden_cards() == []
+        assert seen_running_count(r.shoe.cards, r.hidden_cards()) == hilo_value(r.hands[0].cards[-1])
+
+        again = Round.from_dict(r.to_dict(), r.rules, r.shoe)
+        assert again.hidden_cards() == []

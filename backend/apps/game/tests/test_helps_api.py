@@ -169,3 +169,16 @@ class TestConteo:
         assert Round.objects.get(pk=data["id"]).running_count_at_start == 0
         visible = [data["dealer"]["cards"][0], *data["hands"][0]["cards"]]
         assert data["count"]["running"] == running_count(visible)
+
+
+def test_conteo_si_se_baraja_a_mitad_de_ronda(client):  # noqa: F811
+    """El conteo vuelve a empezar con el zapato nuevo: la carta oculta es del anterior y no cuenta."""
+    sid = client.post(SESSIONS, {"decks": 1, "penetration": 0.9}, format="json").json()["id"]
+    GameSession.objects.filter(pk=sid).update(shoe=["2C", "9D", "2D", "KS", "2H", "3C"])
+    rid = start(client, sid).json()["id"]
+    act(client, rid, "hit")
+    act(client, rid, "hit")
+    data = act(client, rid, "hit")  # 9 y el zapato se ha acabado: se baraja otro
+    assert data["status"] == "in_progress"
+    assert data["count"]["running"] == running_count(data["hands"][0]["cards"][-1:])
+    assert data["count"]["decks_remaining"] == 1.0  # 51 cartas por ver

@@ -4,6 +4,7 @@ import { afterEach } from 'vitest'
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   // Cada test empieza sin cookies (csrftoken, etc.).
   for (const c of document.cookie.split(';')) {
     const name = c.split('=')[0].trim()
