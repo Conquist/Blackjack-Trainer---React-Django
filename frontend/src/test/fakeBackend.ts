@@ -20,6 +20,24 @@ export interface FakeGame {
   act?: (action: string, round: RoundState) => FakeReply
 }
 
+/** Intento de entrenamiento tal como lo envía el navegador. */
+export interface FakeAttemptBody {
+  prompt: unknown
+  answer: string
+  response_ms: number
+}
+
+/** Corrección guionizada de un intento: la respuesta correcta y el acierto, o un error de la API. */
+export type FakeGrade = { expected_answer: string; is_correct: boolean } | { status: number; body: unknown }
+
+/**
+ * Entrenamiento falso. No corrige nada: cada test dice qué devuelve el backend a cada intento
+ * (`grade`). Las sesiones sí se crean y se cierran como en el de verdad.
+ */
+export interface FakeTraining {
+  grade?: (body: FakeAttemptBody, mode: string) => FakeGrade
+}
+
 /**
  * Backend falso para los tests: sustituye `fetch` e imita las respuestas de la API de Django
  * (sesión, CSRF y errores por campo de DRF). Guarda las peticiones para poder inspeccionarlas.
@@ -84,6 +102,7 @@ export function createFakeBackend(
     academy?: FakeLevel[]
     academyDown?: boolean
     game?: FakeGame
+    training?: FakeTraining
   } = {},
 ) {
   let nextId = 1
@@ -105,6 +124,9 @@ export function createFakeBackend(
       sessionId: 1,
       rules: { ...defaultRules, ...opts.game?.rules } as TableRules,
       round: opts.game?.round ?? null,
+    },
+    training: {
+      sessions: [] as { id: number; mode: string; settings: unknown; finished: boolean; attempts: number }[],
     },
   }
 
@@ -149,6 +171,36 @@ export function createFakeBackend(
     return null
   }
 
+  const handleTraining = (method: string, path: string, body: Record<string, unknown>): Response | null => {
+    const { sessions } = state.training
+    if (method === 'POST' && path === '/api/training/sessions/') {
+      for (const s of sessions) s.finished = true
+      const session = { id: sessions.length + 1, mode: String(body.mode), settings: body.settings ?? {}, finished: false, attempts: 0 }
+      sessions.push(session)
+      const { id, mode, settings } = session
+      return json(201, { id, mode, settings, started_at: '2026-11-27T10:00:00Z', finished_at: null })
+    }
+    const attempt = path.match(/^\/api\/training\/sessions\/(\d+)\/attempts\/$/)
+    if (method === 'POST' && attempt) {
+      const session = sessions.find((s) => s.id === Number(attempt[1]))
+      if (!session) return json(404, { detail: 'No encontrado.' })
+      if (session.finished) return json(409, { detail: 'Esta sesión ya ha terminado: empieza otra.' })
+      const sent = body as unknown as FakeAttemptBody
+      const grade = opts.training?.grade?.(sent, session.mode) ?? { expected_answer: sent.answer, is_correct: true }
+      if ('status' in grade) return json(grade.status, grade.body)
+      session.attempts += 1
+      return json(201, {
+        order: session.attempts,
+        prompt: sent.prompt,
+        expected_answer: grade.expected_answer,
+        user_answer: sent.answer,
+        is_correct: grade.is_correct,
+        response_ms: sent.response_ms,
+      })
+    }
+    return null
+  }
+
   const handle = (method: string, path: string, body: Record<string, unknown>, headers: Headers): Response => {
     if (method === 'GET' && path === '/api/health/') {
       return json(200, { status: 'ok', app: 'Blackjack Trainer API', pillars: [] })
@@ -173,6 +225,11 @@ export function createFakeBackend(
     if (path.startsWith('/api/game/') || path === '/api/users/reload/') {
       if (!state.current) return json(401, { detail: 'No autenticado.' })
       const res = handleGame(method, path, body)
+      if (res) return res
+    }
+    if (path.startsWith('/api/training/')) {
+      if (!state.current) return json(401, { detail: 'No autenticado.' })
+      const res = handleTraining(method, path, body)
       if (res) return res
     }
 
