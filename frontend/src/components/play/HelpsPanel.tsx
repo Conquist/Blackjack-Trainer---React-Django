@@ -1,7 +1,4 @@
-export interface Helps {
-  correction: boolean
-  count: boolean
-}
+import type { Helps } from './helps'
 
 const HELPS: [keyof Helps, string][] = [
   ['correction', 'Corregir con estrategia básica'],

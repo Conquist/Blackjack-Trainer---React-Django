@@ -1,7 +1,8 @@
 /*
  * Estrategia básica completa para 6 barajas, S17, blackjack 3:2, doblar con dos cartas cualesquiera,
- * doblar tras separar, rendición tardía y banca con carta oculta (reglas por defecto de
- * apps/game/rules.py). Coincide con la tabla de Wizard of Odds para 4-8 barajas y S17.
+ * doblar tras separar, rendición temprana y banca con carta oculta (reglas por defecto de
+ * apps/game/rules.py). Es la de Wizard of Odds para 4-8 barajas y S17 con su rendición temprana, y
+ * coincide con el motor de la mesa (lo comprueba backend/apps/game/tests/test_engine_strategy.py).
  */
 
 const MOVES = {
@@ -11,6 +12,8 @@ const MOVES = {
   Dp: { label: 'Doblar (si no se puede, plantarse)', cls: 'bg-[#f0d78c] text-[#1b1b1b]' },
   S: { label: 'Separar', cls: 'bg-[#3b6fd8] text-white' },
   R: { label: 'Rendirse (si no se puede, pedir)', cls: 'bg-[#5a6f80] text-white' },
+  Rpl: { label: 'Rendirse (si no se puede, plantarse)', cls: 'bg-[#8a9aa8] text-[#1b1b1b]' },
+  RS: { label: 'Rendirse (si no se puede, separar)', cls: 'bg-[#3d4f8c] text-white' },
 } as const
 
 type Move = keyof typeof MOVES
@@ -23,16 +26,18 @@ const STRATEGY = {
   hard: {
     title: 'Manos duras',
     rows: [
-      row('5–8', 'P P P P P P P P P P'),
+      row('5–7', 'P P P P P P P P P R'),
+      row('8', 'P P P P P P P P P P'),
       row('9', 'P D D D D P P P P P'),
       row('10', 'D D D D D D D D P P'),
       row('11', 'D D D D D D D D D P'),
-      row('12', 'P P Pl Pl Pl P P P P P'),
-      row('13', 'Pl Pl Pl Pl Pl P P P P P'),
-      row('14', 'Pl Pl Pl Pl Pl P P P P P'),
-      row('15', 'Pl Pl Pl Pl Pl P P P R P'),
+      row('12', 'P P Pl Pl Pl P P P P R'),
+      row('13', 'Pl Pl Pl Pl Pl P P P P R'),
+      row('14', 'Pl Pl Pl Pl Pl P P P R R'),
+      row('15', 'Pl Pl Pl Pl Pl P P P R R'),
       row('16', 'Pl Pl Pl Pl Pl P P R R R'),
-      row('17–20', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl'),
+      row('17', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Rpl'),
+      row('18–20', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl'),
     ],
   },
   soft: {
@@ -52,12 +57,12 @@ const STRATEGY = {
     title: 'Pares',
     rows: [
       row('2,2', 'S S S S S S P P P P'),
-      row('3,3', 'S S S S S S P P P P'),
+      row('3,3', 'S S S S S S P P P R'),
       row('4,4', 'P P P S S P P P P P'),
       row('5,5', 'D D D D D D D D P P'),
-      row('6,6', 'S S S S S P P P P P'),
-      row('7,7', 'S S S S S S P P P P'),
-      row('8,8', 'S S S S S S S S S S'),
+      row('6,6', 'S S S S S P P P P R'),
+      row('7,7', 'S S S S S S P P R R'),
+      row('8,8', 'S S S S S S S S RS RS'),
       row('9,9', 'S S S S S Pl S S Pl Pl'),
       row('10,10', 'Pl Pl Pl Pl Pl Pl Pl Pl Pl Pl'),
       row('A,A', 'S S S S S S S S S S'),
@@ -69,7 +74,7 @@ export type StrategyBlock = keyof typeof STRATEGY
 
 const VARIANT =
   'Tabla para: 6 barajas · la banca se planta con 17 blando (S17) · blackjack 3:2 · doblar con dos cartas ' +
-  'cualesquiera · doblar tras separar · rendición tardía · la banca mira si tiene blackjack'
+  'cualesquiera · doblar tras separar · rendición temprana · la banca mira si tiene blackjack'
 
 function Block({ block }: { block: StrategyBlock }) {
   const { title, rows } = STRATEGY[block]
@@ -123,7 +128,11 @@ export function StrategyTable({ blocks }: { blocks: StrategyBlock[] }) {
         ))}
       </ul>
       <p className="max-w-[70ch] text-center text-[0.76rem] opacity-75">
-        En las mesas H17 (la banca pide con 17 blando), las más comunes, cambian seis casillas: lo tienes en «S17 y H17».
+        Las R son de rendición temprana, antes de que la banca mire si tiene blackjack. Si ya ha mirado (rendición
+        tardía), ríndete solo con 16 contra 9, 10 o As y con 15 contra 10; en las demás, haz la segunda opción.
+      </p>
+      <p className="max-w-[70ch] text-center text-[0.76rem] opacity-75">
+        En las mesas H17 (la banca pide con 17 blando), las más comunes, cambian cuatro casillas: lo tienes en «S17 y H17».
       </p>
     </div>
   )

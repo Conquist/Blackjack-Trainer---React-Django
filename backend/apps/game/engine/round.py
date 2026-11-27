@@ -99,13 +99,17 @@ class Round:
         self.insurance_bet = Decimal("0")
         self.insurance_payout = Decimal("0")
         self.net_result: Decimal | None = None
+        # La carta oculta es del zapato actual. Deja de serlo si se acaba y se baraja otro a
+        # mitad de ronda: entonces no cuenta para el conteo del zapato nuevo.
+        self.hole_in_shoe = True
         if bet is not None:
             self._deal(Decimal(bet))
 
     # --- Reparto y carta oculta ---
 
     def _deal(self, bet: Decimal) -> None:
-        p1, d1, p2, d2 = (self.shoe.draw() for _ in range(4))
+        p1, d1, p2, d2 = (self._draw() for _ in range(4))
+        self.hole_in_shoe = True
         self.hands = [PlayerHand([p1, p2], bet)]
         self.dealer_cards = [d1, d2]
         self.active_index = 0
@@ -117,6 +121,17 @@ class Round:
             self.peek_pending = True  # la banca mira cuando decidas algo que no sea rendirte
         else:
             self._peek()
+
+    def _draw(self) -> str:
+        if not self.shoe.cards:  # el zapato se baraja de nuevo al robar
+            self.hole_in_shoe = False
+        return self.shoe.draw()
+
+    def hidden_cards(self) -> list[str]:
+        """Cartas boca abajo que siguen en juego del zapato actual (para el conteo)."""
+        if self.phase == SETTLED or not self.hole_in_shoe:
+            return []
+        return [self.dealer_cards[1]]
 
     def _peek(self) -> None:
         """La banca mira la carta oculta. Con blackjack (suyo o tuyo) la ronda termina ya."""
@@ -192,7 +207,7 @@ class Round:
         getattr(self, f"_{action}")(self.active_hand)
 
     def _hit(self, hand: PlayerHand) -> None:
-        hand.cards.append(self.shoe.draw())
+        hand.cards.append(self._draw())
         if hand.total >= 21:
             hand.finished = True
             self._advance()
@@ -204,7 +219,7 @@ class Round:
     def _double(self, hand: PlayerHand) -> None:
         hand.bet *= 2
         hand.doubled = True
-        hand.cards.append(self.shoe.draw())
+        hand.cards.append(self._draw())
         hand.finished = True
         self._advance()
 
@@ -212,7 +227,7 @@ class Round:
         second = hand.cards.pop()
         hand.split = True
         self.hands.insert(self.active_index + 1, PlayerHand([second], hand.bet, split=True))
-        hand.cards.append(self.shoe.draw())
+        hand.cards.append(self._draw())
         if hand.is_split_aces or hand.total >= 21:
             hand.finished = True
         self._advance()
@@ -223,7 +238,7 @@ class Round:
         while i < len(self.hands):
             hand = self.hands[i]
             if len(hand.cards) == 1:
-                hand.cards.append(self.shoe.draw())
+                hand.cards.append(self._draw())
                 if hand.is_split_aces or hand.total >= 21:
                     hand.finished = True
             if not hand.finished:
@@ -242,7 +257,7 @@ class Round:
             total = hand_total(self.dealer_cards)
             soft17 = total == 17 and is_soft(self.dealer_cards)
             if total < 17 or (soft17 and self.rules.dealer_hits_soft_17):
-                self.dealer_cards.append(self.shoe.draw())
+                self.dealer_cards.append(self._draw())
             else:
                 return
 
@@ -293,6 +308,7 @@ class Round:
             "insurance_bet": str(self.insurance_bet),
             "insurance_payout": str(self.insurance_payout),
             "net_result": None if self.net_result is None else str(self.net_result),
+            "hole_in_shoe": self.hole_in_shoe,
         }
 
     @classmethod
@@ -306,4 +322,5 @@ class Round:
         r.insurance_bet = Decimal(data["insurance_bet"])
         r.insurance_payout = Decimal(data["insurance_payout"])
         r.net_result = None if data["net_result"] is None else Decimal(data["net_result"])
+        r.hole_in_shoe = data.get("hole_in_shoe", True)
         return r

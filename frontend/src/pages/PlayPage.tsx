@@ -4,7 +4,8 @@ import type { GameAction, GameSessionState, RoundState, RulesPayload } from '../
 import { useAuth } from '../auth/useAuth'
 import { PageHeader } from '../components/PageHeader'
 import { decisionMessage } from '../components/play/format'
-import { HelpsPanel, type Helps } from '../components/play/HelpsPanel'
+import { HelpsPanel } from '../components/play/HelpsPanel'
+import { loadHelps, saveHelps, type Helps } from '../components/play/helps'
 import { RulesPanel } from '../components/play/RulesPanel'
 import { Table } from '../components/play/Table'
 
@@ -17,7 +18,7 @@ export function PlayPage() {
   const [bet, setBet] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [helps, setHelps] = useState<Helps>({ correction: true, count: false })
+  const [helps, setHelps] = useState<Helps>(loadHelps)
 
   useEffect(() => {
     let active = true
@@ -65,6 +66,11 @@ export function PlayPage() {
     }
   }
 
+  const changeHelps = (next: Helps) => {
+    setHelps(next)
+    saveHelps(next)
+  }
+
   const inProgress = round?.status === 'in_progress'
   const feedback = round?.decision ? decisionMessage(round.decision, helps.correction) : null
   const count = round?.count ?? session?.count ?? null
@@ -95,7 +101,7 @@ export function PlayPage() {
           />
           <aside className="grid gap-4">
             <RulesPanel rules={session.rules} locked={inProgress} busy={busy} onSave={saveRules} />
-            <HelpsPanel helps={helps} onChange={setHelps} />
+            <HelpsPanel helps={helps} onChange={changeHelps} />
           </aside>
         </div>
       )}

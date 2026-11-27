@@ -40,7 +40,10 @@ def rules_of(session: GameSession) -> TableRules:
 
 
 def shoe_of(session: GameSession) -> Shoe:
-    return Shoe(session.decks, penetration=session.penetration, cards=session.shoe or None)
+    """Zapato guardado de la partida. Una partida sin rondas todavía no tiene zapato y se baraja
+    uno; si ya ha jugado, un zapato vacío sigue vacío y se baraja al robar (lo nota la ronda)."""
+    started = bool(session.shoe) or session.rounds.exists()
+    return Shoe(session.decks, penetration=session.penetration, cards=session.shoe if started else None)
 
 
 def current_session(user) -> GameSession:

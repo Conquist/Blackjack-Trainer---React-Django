@@ -75,7 +75,7 @@ def round_payload(rnd, engine, user, decision=None) -> dict:
         "net_result": _money(engine.net_result),
         "balance": _money(user.virtual_balance),
         "decision": decision,
-        "count": count_payload(engine.shoe.cards, [] if settled else engine.dealer_cards[1:]),
+        "count": count_payload(engine.shoe.cards, engine.hidden_cards()),
     }
 
 

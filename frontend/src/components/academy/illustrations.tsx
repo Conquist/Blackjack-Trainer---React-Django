@@ -374,12 +374,12 @@ const ILLUSTRATIONS: Record<string, { label: string; render: () => ReactNode; wi
     wide: true,
   },
   'surrender-spots': {
-    label: 'Cuándo rendirse con S17: 16 contra 9, 10 o As y 15 contra 10',
+    label: 'Cuándo rendirse con rendición temprana y S17: 12 a 17 contra As, 14 a 16 contra 10 y 16 contra 9',
     render: () => (
       <>
-        <Fig caption={<>16 vs 9, 10, As · <b>Rendirse</b></>}><Hand codes={['10♣', '6♠']} /></Fig>
+        <Fig caption={<>13 vs As · <b>Rendirse</b></>}><Hand codes={['10♣', '3♠']} /></Fig>
         <Fig caption={<>15 vs 10 · <b>Rendirse</b></>}><Hand codes={['9♦', '6♥']} /></Fig>
-        <Fig caption={<>8,8 · <Ok>separar, no rendirse</Ok></>}><Hand codes={['8♠', '8♦']} /></Fig>
+        <Fig caption={<>8,8 vs 9 · <Ok>separar, no rendirse</Ok></>}><Hand codes={['8♠', '8♦']} /></Fig>
       </>
     ),
   },

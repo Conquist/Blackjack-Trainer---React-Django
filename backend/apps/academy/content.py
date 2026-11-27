@@ -11,8 +11,9 @@ aquí). Para cambiar una lección, edítala aquí y vuelve a ejecutar el comando
   frontend les pone el signo.
 
 La estrategia básica de la academia es la de 6 barajas, S17, blackjack 3:2, doblar con dos cartas
-cualesquiera, doblar tras separar y rendición tardía (las reglas por defecto de apps/game/rules.py).
-Coincide con la tabla de Wizard of Odds para 4-8 barajas y S17.
+cualesquiera, doblar tras separar y rendición temprana (las reglas por defecto de apps/game/rules.py).
+Es la tabla de Wizard of Odds para 4-8 barajas y S17 con su rendición temprana, y coincide con el motor
+de la mesa (apps/game/engine/strategy.py).
 """
 
 
@@ -174,16 +175,16 @@ LEVELS = [
                     "Rendirse es abandonar la mano nada más recibirla y recuperar la mitad de la apuesta. "
                     "Pierdes medio, pero te ahorras jugar una mano que, a la larga, pierde más de la mitad de las veces.",
                     "Solo se puede hacer como primera decisión, con tus dos primeras cartas y antes de pedir, "
-                    "doblar o separar. No todas las mesas lo permiten: en esta plataforma está desactivado por "
-                    "defecto y se puede activar en las reglas de la mesa.",
+                    "doblar o separar. No todas las mesas lo permiten: en esta plataforma está activada por "
+                    "defecto, con rendición temprana, y se puede quitar en las reglas de la mesa.",
                     bullet(
                         "Rendición tardía: la banca comprueba antes si tiene blackjack. Si lo tiene, pierdes la "
                         "apuesta entera y no te puedes rendir. Es la más habitual.",
                         "Rendición temprana: te puedes rendir antes de que la banca mire. Es mucho más favorable "
-                        "para el jugador y hoy casi no se ve.",
+                        "para el jugador y hoy casi no se ve en los casinos. Es la de esta plataforma.",
                     ),
-                    "Úsala solo en las peores situaciones. Con la estrategia básica de esta academia son tres: "
-                    "16 duro contra 9, 10 o As, y 15 duro contra 10. Lo verás en detalle en «Cuándo rendirse».",
+                    "Úsala solo en las peores situaciones: sobre todo con 12 a 17 duro contra un As y con 14 a 16 "
+                    "duro contra un 10. Lo verás en detalle en «Cuándo rendirse».",
                 ],
             },
             {
@@ -260,9 +261,7 @@ LEVELS = [
                         "11 contra As: doblar (con S17, pedir).",
                         "A,7 (18 blando) contra 2: doblar; si no se puede, plantarse (con S17, plantarse).",
                         "A,8 (19 blando) contra 6: doblar; si no se puede, plantarse (con S17, plantarse).",
-                        "15 contra As: rendirse; si no se puede, pedir.",
-                        "17 duro contra As: rendirse; si no se puede, plantarse.",
-                        "8,8 contra As: rendirse; si no se puede, separar.",
+                        "2,2 contra As: rendirse; si no se puede, pedir (con S17, pedir).",
                     ),
                 ],
             },
@@ -309,7 +308,8 @@ LEVELS = [
                     "se separan menos parejas pequeñas: 2,2 y 3,3 contra 2 o 3, 4,4 contra 5 o 6 y 6,6 contra 2 "
                     "pasan a pedirse en lugar de separarse.",
                     "La tabla de esta academia supone doblar con dos cartas cualesquiera, doblar tras separar y "
-                    "rendición tardía. Si tu mesa no permite algo, la leyenda de la tabla te dice qué hacer en su lugar.",
+                    "rendición temprana, como esta plataforma. Si tu mesa no permite algo, la leyenda de la tabla te "
+                    "dice qué hacer en su lugar.",
                 ],
             },
             {
@@ -414,8 +414,8 @@ LEVELS = [
                     "siempre se puede hacer la jugada ideal: por ejemplo, solo puedes doblar con tus dos primeras "
                     "cartas. Si ya has pedido, haz la segunda opción.",
                     "Esta tabla es para 6 barajas, S17, blackjack 3:2, doblar con dos cartas cualesquiera, doblar "
-                    "tras separar, rendición tardía y banca con carta oculta. Si la banca pide con 17 blando (H17), "
-                    "cambian seis casillas: las tienes en «S17 y H17».",
+                    "tras separar, rendición temprana y banca con carta oculta. Si la banca pide con 17 blando (H17), "
+                    "cambian cuatro casillas: las tienes en «S17 y H17».",
                     "No intentes memorizarla de golpe. Empieza por las manos duras, sigue con las blandas y acaba "
                     "con las parejas; las siguientes lecciones van bloque a bloque.",
                 ],
@@ -499,17 +499,19 @@ LEVELS = [
                 "body": [
                     "Rendirse te cuesta exactamente media apuesta. Solo compensa cuando jugar la mano te costaría, "
                     "de media, más que eso: cuando pierdes bastante más de la mitad de las veces.",
-                    "Con la rendición tardía y la banca plantándose con 17 blando (S17) hay solo tres casos:",
+                    "Esta plataforma tiene rendición temprana: te puedes rendir antes de que la banca mire si tiene "
+                    "blackjack. Con ella y la banca plantándose con 17 blando (S17), ríndete con:",
                     bullet(
-                        "16 duro contra 9, 10 y As.",
-                        "15 duro contra 10.",
-                        "Si el 16 es una pareja de 8, no te rindas: sepárala.",
+                        "Contra un As: 5 a 7 duro y 12 a 17 duro, también si son pareja (3,3, 6,6, 7,7 y 8,8).",
+                        "Contra un 10: 14 a 16 duro, también 7,7 y 8,8.",
+                        "Contra un 9: 16 duro. Si el 16 es una pareja de 8, no te rindas: sepárala.",
                     ),
-                    "Si la banca pide con 17 blando (H17) se añaden tres más: 15 contra As, 17 duro contra As y "
-                    "8,8 contra As.",
-                    "Si la mesa no permite rendirse, juega esas manos como dice la tabla en segunda opción: pide "
-                    "con 15 y 16, plántate con 17 y separa los ochos. Es una de las reglas que más se nota a la "
-                    "larga, así que búscala cuando elijas mesa.",
+                    "Si la banca ya ha mirado (rendición tardía, la más habitual en los casinos), quedan solo tres "
+                    "casos: 16 duro contra 9, 10 y As y 15 duro contra 10; los ochos se separan. Con H17, la "
+                    "temprana añade 2,2 contra As, y la tardía, 15 y 17 duro y 8,8 contra As.",
+                    "Si la mesa no permite rendirse, juega esas manos como dice la tabla en segunda opción: pide, "
+                    "plántate con 17 y separa los ochos. Es una de las reglas que más se nota a la larga, así que "
+                    "búscala cuando elijas mesa.",
                 ],
             },
         ],
