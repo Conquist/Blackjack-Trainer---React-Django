@@ -1,4 +1,5 @@
 import type {
+  AttemptPayload,
   FieldErrors,
   GameAction,
   GameSessionState,
@@ -11,6 +12,10 @@ import type {
   RoundState,
   RulesPayload,
   TableRules,
+  TrainingAttempt,
+  TrainingMode,
+  TrainingSession,
+  TrainingSettings,
   User,
 } from './types'
 
@@ -89,6 +94,13 @@ export const api = {
     levels: () => get<LevelIndex[]>('/academy/levels/'),
     lesson: (slug: string) => get<LessonDetail>(`/academy/lessons/${encodeURIComponent(slug)}/`),
   },
-  training: { status: () => get<PillarStatus>('/training/') },
+  training: {
+    /** Empieza una sesión del ejercicio (cierra la anterior). */
+    start: (mode: TrainingMode, settings: TrainingSettings) =>
+      post<TrainingSession>('/training/sessions/', { mode, settings }),
+    /** Envía un intento: el servidor lo corrige y lo guarda con su tiempo. */
+    answer: (sessionId: number, attempt: AttemptPayload) =>
+      post<TrainingAttempt>(`/training/sessions/${sessionId}/attempts/`, attempt),
+  },
   progress: { status: () => get<PillarStatus>('/progress/') },
 }

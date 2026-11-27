@@ -86,6 +86,77 @@ export interface GameSessionState {
 
 export type RulesPayload = Partial<Omit<TableRules, 'min_bet' | 'max_bet' | 'penetration' | 'max_splits'>>
 
+// --- Entrenamiento (apps/training/serializers.py) ---
+
+export type TrainingMode = 'running_count' | 'true_count' | 'basic_strategy'
+
+export interface RunningCountSettings {
+  cards: number
+  /** Tiempo que se ve cada carta, en milisegundos. */
+  speed_ms: number
+}
+
+export interface TrueCountSettings {
+  /** Barajas del zapato: las restantes van de 0,5 a este número. */
+  decks: number
+}
+
+/** Las reglas que cambian la jugada (las demás, como en la mesa por defecto). */
+export interface StrategySettings {
+  decks: number
+  dealer_hits_soft_17: boolean
+  double_after_split: boolean
+  /** Rendición temprana: contra un 10 o un As se decide antes de que la banca mire. */
+  surrender: boolean
+}
+
+export type TrainingSettings = RunningCountSettings | TrueCountSettings | StrategySettings
+
+export interface TrainingSession {
+  id: number
+  mode: TrainingMode
+  settings: TrainingSettings
+  started_at: string
+  finished_at: string | null
+}
+
+/** Enunciados de cada ejercicio, tal como los genera el navegador. */
+export interface RunningCountPrompt {
+  cards: string[]
+}
+
+export interface TrueCountPrompt {
+  running_count: number
+  /** En medias barajas: 0,5, 1, 1,5... */
+  decks_remaining: number
+}
+
+export interface StrategyPrompt {
+  /** Las dos primeras cartas del jugador. */
+  cards: string[]
+  dealer_upcard: string
+}
+
+export type TrainingPrompt = RunningCountPrompt | TrueCountPrompt | StrategyPrompt
+
+export interface AttemptPayload {
+  prompt: TrainingPrompt
+  /** Lo que escribe o elige el usuario: un conteo ("+3", "-2") o una jugada ("hit"). */
+  answer: string
+  response_ms: number
+}
+
+/** Intento corregido por el servidor. Los conteos van sin "+" ("3", "-2"). */
+export interface TrainingAttempt {
+  id: number
+  order: number
+  prompt: TrainingPrompt
+  expected_answer: string
+  user_answer: string
+  is_correct: boolean
+  response_ms: number
+}
+
 export interface PillarStatus {
   pillar: string
   description: string

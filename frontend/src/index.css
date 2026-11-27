@@ -29,6 +29,13 @@
 
   --radius-card: 8px;
   --spacing-side: 232px;
+
+  /* Carta que llega a la mesa (.dealt de la maqueta): animate-deal */
+  --animate-deal: deal 0.25s ease-out;
+  @keyframes deal {
+    from { transform: translateY(-14px) rotate(-6deg); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
 }
 
 @layer base {

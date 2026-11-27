@@ -106,7 +106,7 @@ erDiagram
         bigint id PK
         bigint user_id FK
         varchar mode "running_count | true_count | basic_strategy"
-        json settings "velocidad, nº de cartas..."
+        json settings "ajustes del ejercicio (ver abajo)"
         datetime started_at
         datetime finished_at "nullable"
     }
@@ -114,7 +114,7 @@ erDiagram
         bigint id PK
         bigint session_id FK
         int order ">= 1, único por sesión"
-        json prompt "cartas, RC y barajas, mano..."
+        json prompt "enunciado normalizado (ver abajo)"
         varchar expected_answer
         varchar user_answer
         bool is_correct
@@ -128,8 +128,16 @@ erDiagram
 - **Un usuario, un saldo.** `User.virtual_balance` es el saldo actual y nunca baja de 0. `BalanceTransaction` es el historial de movimientos; cada uno guarda el saldo resultante para poder auditarlo. Todo es virtual: no hay dinero real.
 - **Las reglas se copian en cada partida.** `GameSession` guarda sus reglas (los valores por defecto salen de `apps/game/rules.py`), porque la jugada correcta y los pagos dependen de ellas. La rendición (temprana: antes de que la banca mire la carta oculta) está activada por defecto y se puede desactivar por partida.
 - **Cartas en JSON.** Zapato, cartas de la banca y de cada mano son listas JSON de códigos (`"AS"`, `"10H"`: valor y palo S/H/D/C). Solo las lee el motor de juego y no se consultan con SQL.
-- **`Round.engine_state`** guarda el estado completo del motor (`apps/game/engine`), carta oculta incluida, para continuar la ronda en la siguiente petición. `dealer_cards` y las filas de `Hand` son una copia para las estadísticas. La API nunca devuelve el zapato ni la carta oculta antes de liquidar. Mientras no exista el motor de estrategia (fase 5) no se guardan `Decision` y `running_count_at_start` vale 0.
+- **`Round.engine_state`** guarda el estado completo del motor (`apps/game/engine`), carta oculta incluida, para continuar la ronda en la siguiente petición. `dealer_cards` y las filas de `Hand` son una copia para las estadísticas. La API nunca devuelve el zapato ni la carta oculta antes de liquidar. Cada jugada de la mano se guarda como `Decision` y `running_count_at_start` guarda el conteo Hi-Lo al repartir.
 - **`Decision.is_correct` es redundante a propósito.** Acelera las agregaciones de precisión; una restricción `CHECK` garantiza que coincide con `action = correct_action`.
+- **Entrenamiento: el navegador propone y el servidor corrige.** El navegador genera cada ejercicio y mide el tiempo de respuesta (`response_ms`, de 0 a 10 minutos); el servidor comprueba que el enunciado encaja con la sesión, calcula `expected_answer` con `apps/training/drills.py` (Python puro, usa el motor de juego) y guarda el intento. `is_correct` nunca viene del cliente. Los conteos se guardan sin `+` (`"3"`, `"-2"`) y las jugadas con su nombre (`"hit"`, `"surrender"`...). Empezar una sesión cierra la que el usuario tuviera abierta (`finished_at`); una sesión cerrada no admite más intentos.
+- **Ajustes y enunciados de cada ejercicio** (`TrainingSession.settings` y `TrainingAttempt.prompt`):
+
+  | Modo | `settings` (por defecto) | `prompt` | Respuesta correcta |
+  | --- | --- | --- | --- |
+  | `running_count` | `{"cards": 12, "speed_ms": 700}` (1-52 cartas, 200-3000 ms) | `{"cards": ["KS", "4H", ...]}` (tantas como `settings.cards`) | Suma Hi-Lo |
+  | `true_count` | `{"decks": 6}` (1-8) | `{"running_count": 7, "decks_remaining": 2.5}` (RC entre −99 y 99; barajas en medias barajas, de 0,5 a `decks`) | RC ÷ barajas restantes, al entero más cercano; los ,5 se alejan del cero (+2,5 → +3, −2,5 → −3) |
+  | `basic_strategy` | `{"decks": 6, "dealer_hits_soft_17": false, "double_after_split": true, "surrender": true}` (las reglas de la mesa por defecto) | `{"cards": ["10C", "6D"], "dealer_upcard": "KS", "player_total": 16, "soft": false, "pair": false, "dealer_value": 10}` (el servidor añade la situación de la mano) | Primera decisión con dos cartas según esas reglas; con rendición, contra un 10 o un As se decide antes de que la banca mire (rendición temprana), como en la tabla de la academia |
 - **Las estadísticas no se guardan.** Se calculan al vuelo desde `Decision` y `TrainingAttempt` (con índices en las fechas y en la situación de la mano). Así no hay datos duplicados que se desincronicen. Por eso `progress` no tiene modelos.
 - **La academia está abierta.** No hay tabla de lecciones desbloqueadas ni de rachas. Los niveles no se pueden borrar mientras tengan lecciones (`PROTECT`).
 - **El contenido de la academia vive en el código.** `apps/academy/content.py` es la fuente; `python manage.py seed_academy` lo vuelca a `Level` y `Lesson` con `update_or_create` por slug y borra las lecciones y niveles que ya no estén en el contenido (idempotente, y el entrypoint de Docker lo ejecuta tras migrar). Lo que se edite a mano en la BD se sobrescribe en el siguiente arranque. Ningún otro modelo apunta a `Lesson` ni a `Level`, así que retirar contenido no toca datos de usuarios. El orden global de lecciones es (`level.number`, `order`) y admite huecos.
