@@ -157,10 +157,43 @@ export interface TrainingAttempt {
   response_ms: number
 }
 
-export interface PillarStatus {
-  pillar: string
-  description: string
-  ready: boolean
+// --- Progresar (apps/progress/stats.py) ---
+
+/** Aciertos y tiempo de un grupo de intentos. Sin intentos, `accuracy` y `avg_response_ms` son null. */
+export interface AttemptStats {
+  attempts: number
+  correct: number
+  /** Porcentaje con un decimal, p. ej. 66.7. */
+  accuracy: number | null
+  avg_response_ms: number | null
+}
+
+/** Velocidad del Running Count: lenta (900 ms o más), media (550-899) o rápida (menos de 550). */
+export type SpeedBand = 'slow' | 'medium' | 'fast'
+
+/** Una tanda: una sesión del ejercicio con sus intentos. */
+export interface SessionStats extends AttemptStats {
+  id: number
+  started_at: string
+}
+
+export interface RunningCountSessionStats extends SessionStats {
+  speed: SpeedBand
+  speed_ms: number
+}
+
+export interface ExerciseProgress<S extends SessionStats = SessionStats> extends AttemptStats {
+  /** Las 10 últimas tandas con intentos, de la más antigua a la más reciente. */
+  recent_sessions: S[]
+}
+
+export interface TrainingProgress {
+  running_count: ExerciseProgress<RunningCountSessionStats> & {
+    /** Siempre las tres velocidades, en orden: lenta, media y rápida. */
+    by_speed: (AttemptStats & { speed: SpeedBand })[]
+  }
+  true_count: ExerciseProgress
+  basic_strategy: ExerciseProgress
 }
 
 // --- Usuarios y sesión (apps/users/serializers.py) ---

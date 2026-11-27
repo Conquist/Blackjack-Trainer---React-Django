@@ -7,13 +7,13 @@ import type {
   LessonDetail,
   LevelIndex,
   LoginPayload,
-  PillarStatus,
   RegisterPayload,
   RoundState,
   RulesPayload,
   TableRules,
   TrainingAttempt,
   TrainingMode,
+  TrainingProgress,
   TrainingSession,
   TrainingSettings,
   User,
@@ -102,5 +102,8 @@ export const api = {
     answer: (sessionId: number, attempt: AttemptPayload) =>
       post<TrainingAttempt>(`/training/sessions/${sessionId}/attempts/`, attempt),
   },
-  progress: { status: () => get<PillarStatus>('/progress/') },
+  progress: {
+    /** Aciertos y tiempos de los ejercicios de Entrenar, con sus 10 últimas tandas. */
+    training: () => get<TrainingProgress>('/progress/training/'),
+  },
 }
