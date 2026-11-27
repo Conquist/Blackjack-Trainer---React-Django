@@ -37,6 +37,26 @@ export interface PlayerHand {
   payout: string | null
 }
 
+/** Conteo Hi-Lo de las cartas vistas del zapato (la carta oculta no cuenta hasta que se enseña). */
+export interface HiLoCount {
+  running: number
+  /** Running count entre las barajas por ver, con un decimal. */
+  true: number
+  decks_remaining: number
+}
+
+/** Última jugada comparada con la estrategia básica. */
+export interface Decision {
+  action: GameAction
+  correct_action: GameAction
+  is_correct: boolean
+  player_total: number
+  soft: boolean
+  pair: boolean
+  /** Valor de la carta visible de la banca: 2-10, y 11 el As. */
+  dealer_upcard: number
+}
+
 export interface RoundState {
   id: number
   number: number
@@ -51,11 +71,15 @@ export interface RoundState {
   net_result: string | null
   /** Saldo del usuario tras la jugada. */
   balance: string
+  /** Solo en la respuesta a una acción. */
+  decision: Decision | null
+  count: HiLoCount
 }
 
 export interface GameSessionState {
   id: number
   rules: TableRules
+  count: HiLoCount
   /** Ronda en juego, si la hay. */
   round: RoundState | null
 }

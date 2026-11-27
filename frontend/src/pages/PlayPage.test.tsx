@@ -334,7 +334,7 @@ describe('Ayudas de la mesa', () => {
       roundState({
         hands: [hand({ cards: ['6C', '5H', '2D'], total: 13 })],
         legal_actions: ['hit', 'stand'],
-        decision: decision({ action: 'hit' }),
+        decision: decision({ action: 'hit', is_correct: false }),
       }),
     )
     await user.click(button('Pedir'))

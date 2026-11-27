@@ -3,7 +3,8 @@ import { api, ApiError } from '../api/client'
 import type { GameAction, GameSessionState, RoundState, RulesPayload } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { PageHeader } from '../components/PageHeader'
-import { HelpsPanel } from '../components/play/HelpsPanel'
+import { decisionMessage } from '../components/play/format'
+import { HelpsPanel, type Helps } from '../components/play/HelpsPanel'
 import { RulesPanel } from '../components/play/RulesPanel'
 import { Table } from '../components/play/Table'
 
@@ -16,6 +17,7 @@ export function PlayPage() {
   const [bet, setBet] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [helps, setHelps] = useState<Helps>({ correction: true, count: false })
 
   useEffect(() => {
     let active = true
@@ -64,6 +66,8 @@ export function PlayPage() {
   }
 
   const inProgress = round?.status === 'in_progress'
+  const feedback = round?.decision ? decisionMessage(round.decision, helps.correction) : null
+  const count = round?.count ?? session?.count ?? null
 
   return (
     <>
@@ -82,6 +86,8 @@ export function PlayPage() {
             bet={bet}
             busy={busy}
             error={error}
+            feedback={feedback}
+            count={helps.count ? count : null}
             onChip={(v) => setBet((b) => Math.min(b + v, session.rules.max_bet))}
             onClearBet={() => setBet(0)}
             onDeal={() => run(() => api.game.deal(session.id, bet))}
@@ -89,7 +95,7 @@ export function PlayPage() {
           />
           <aside className="grid gap-4">
             <RulesPanel rules={session.rules} locked={inProgress} busy={busy} onSave={saveRules} />
-            <HelpsPanel />
+            <HelpsPanel helps={helps} onChange={setHelps} />
           </aside>
         </div>
       )}

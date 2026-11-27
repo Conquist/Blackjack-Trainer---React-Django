@@ -1,20 +1,30 @@
-const HELPS = ['Corregir con estrategia básica', 'Mostrar conteo Hi-Lo', 'Mostrar ventaja de la casa']
+export interface Helps {
+  correction: boolean
+  count: boolean
+}
 
-/** Ayudas de la maqueta. Llegan con el motor de estrategia y el conteo (fase 5). */
-export function HelpsPanel() {
+const HELPS: [keyof Helps, string][] = [
+  ['correction', 'Corregir con estrategia básica'],
+  ['count', 'Mostrar conteo Hi-Lo'],
+]
+
+/** Ayudas de la mesa (según la maqueta). */
+export function HelpsPanel({ helps, onChange }: { helps: Helps; onChange: (helps: Helps) => void }) {
   return (
     <section aria-labelledby="helps-title" className="panel">
-      <div className="flex items-center justify-between gap-2">
-        <h3 id="helps-title" className="text-lg font-bold">
-          Ayudas
-        </h3>
-        <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[0.75rem] text-muted">Próximamente</span>
-      </div>
-      <div className="mt-3 grid gap-3">
-        {HELPS.map((label) => (
-          <label key={label} className="flex items-center justify-between gap-3 text-muted">
+      <h3 id="helps-title" className="text-lg font-bold">
+        Ayudas
+      </h3>
+      <div className="mt-2 grid">
+        {HELPS.map(([key, label]) => (
+          <label key={key} className="flex cursor-pointer items-center justify-between gap-2.5 py-1.5 text-[0.9rem]">
             {label}
-            <input type="checkbox" className="size-4" disabled />
+            <input
+              type="checkbox"
+              className="size-[18px] accent-felt"
+              checked={helps[key]}
+              onChange={(e) => onChange({ ...helps, [key]: e.target.checked })}
+            />
           </label>
         ))}
       </div>

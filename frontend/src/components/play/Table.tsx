@@ -1,6 +1,6 @@
-import type { GameAction, RoundState, TableRules } from '../../api/types'
+import type { GameAction, HiLoCount, RoundState, TableRules } from '../../api/types'
 import { Card, CardBack } from '../Card'
-import { arcText, parseCard, tableMessage } from './format'
+import { arcText, countParts, parseCard, tableMessage } from './format'
 
 const ACTIONS: [GameAction, string][] = [
   ['hit', 'Pedir'],
@@ -33,6 +33,20 @@ function Total({ value }: { value: number }) {
   )
 }
 
+function CountHud({ count }: { count: HiLoCount }) {
+  const { rc, tc } = countParts(count)
+  return (
+    <div
+      aria-label="Conteo Hi-Lo"
+      className="absolute top-3.5 right-3.5 rounded-lg bg-black/35 px-2.5 py-1.5 text-right font-mono text-[0.78rem]"
+    >
+      RC <b>{rc}</b>
+      <br />
+      TC <b>{tc}</b>
+    </div>
+  )
+}
+
 const tableButton =
   'btn min-w-24 bg-surface-2 text-felt-ink hover:bg-[#2b4250] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface-2'
 
@@ -42,6 +56,10 @@ interface TableProps {
   bet: number
   busy: boolean
   error: string | null
+  /** Corrección de la última jugada, si la hay. */
+  feedback: string | null
+  /** Conteo Hi-Lo; `null` si la ayuda está desactivada. */
+  count: HiLoCount | null
   onChip: (value: number) => void
   onClearBet: () => void
   onDeal: () => void
@@ -49,14 +67,15 @@ interface TableProps {
 }
 
 /** Tapete de la mesa: banca, manos del jugador, apuesta, acciones y fichas (según la maqueta). */
-export function Table({ rules, round, bet, busy, error, onChip, onClearBet, onDeal, onAction }: TableProps) {
+export function Table({ rules, round, bet, busy, error, feedback, count, onChip, onClearBet, onDeal, onAction }: TableProps) {
   const inProgress = round?.status === 'in_progress'
   const legal = new Set(round?.legal_actions ?? [])
   const can = (a: GameAction) => !busy && legal.has(a)
   const belowMin = bet > 0 && bet < rules.min_bet
 
   return (
-    <div className="grid justify-items-center gap-6 rounded-[22px_22px_120px_120px/22px_22px_60px_60px] bg-[radial-gradient(130%_100%_at_50%_-10%,var(--color-table),var(--color-table-deep))] px-6 pt-7 pb-10 text-felt-ink shadow-[inset_0_0_0_1px_var(--color-line)]">
+    <div className="relative grid justify-items-center gap-6 rounded-[22px_22px_120px_120px/22px_22px_60px_60px] bg-[radial-gradient(130%_100%_at_50%_-10%,var(--color-table),var(--color-table-deep))] px-6 pt-7 pb-10 text-felt-ink shadow-[inset_0_0_0_1px_var(--color-line)]">
+      {count && <CountHud count={count} />}
       <section aria-label="Banca" className="grid min-h-40 justify-items-center gap-2.5">
         <p className="eyebrow text-felt-ink/70">Banca</p>
         {round && (
@@ -116,9 +135,10 @@ export function Table({ rules, round, bet, busy, error, onChip, onClearBet, onDe
         ))}
       </div>
 
-      <p role="status" className="min-h-12 max-w-[460px] rounded-[10px] bg-black/28 px-3.5 py-2.5 text-center text-[0.92rem]">
-        {tableMessage(round)}
-      </p>
+      <div role="status" className="grid min-h-12 max-w-[460px] gap-1 rounded-[10px] bg-black/28 px-3.5 py-2.5 text-center text-[0.92rem]">
+        {feedback && <p className={feedback.startsWith('✓') ? 'text-good' : feedback.startsWith('✗') ? 'text-bad' : ''}>{feedback}</p>}
+        <p>{tableMessage(round)}</p>
+      </div>
       {error && (
         <p role="alert" className="text-center text-bad">
           {error}

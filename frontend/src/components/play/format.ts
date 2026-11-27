@@ -1,4 +1,4 @@
-import type { RoundState, TableRules } from '../../api/types'
+import type { Decision, GameAction, HiLoCount, RoundState, TableRules } from '../../api/types'
 import type { Suit } from '../Card'
 
 const SUITS: Record<string, Suit> = { S: '♠', H: '♥', D: '♦', C: '♣' }
@@ -58,4 +58,50 @@ export function rulesRows(r: TableRules): [string, string][] {
     ['Penetración', `${Math.round(r.penetration * 100)}%`],
     ['Apuesta', `${r.min_bet} – ${r.max_bet} fichas`],
   ]
+}
+
+const ACTION_NAMES: Record<GameAction, string> = {
+  hit: 'pedir',
+  stand: 'plantarse',
+  double: 'doblar',
+  split: 'dividir',
+  surrender: 'rendirse',
+  insurance: 'tomar el seguro',
+  no_insurance: 'no tomar el seguro',
+}
+
+function handLabel({ player_total, soft, pair }: Decision): string {
+  if (pair) return soft ? 'una pareja de ases' : `una pareja de ${player_total / 2}`
+  return `${player_total} ${soft ? 'blando' : 'duro'}`
+}
+
+const upcardValue = (v: number) => (v === 11 ? 'un As' : `un ${v}`)
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/**
+ * Corrección de la última jugada. Con la ayuda desactivada solo recuerda qué has elegido.
+ */
+export function decisionMessage(d: Decision, correct: boolean): string {
+  const chosen = `Has elegido ${ACTION_NAMES[d.action]}.`
+  if (!correct) return chosen
+
+  // El seguro: la estrategia básica no lo toma nunca (salvo que toque rendirse).
+  if (d.correct_action === 'no_insurance') {
+    const advice = 'la estrategia básica dice no tomar nunca el seguro'
+    return d.is_correct ? `✓ Correcto: ${advice}.` : `✗ ${capitalize(advice)}. Has elegido tomarlo.`
+  }
+
+  const situation = `con ${handLabel(d)} contra ${upcardValue(d.dealer_upcard)}`
+  const advice = `la estrategia básica dice ${ACTION_NAMES[d.correct_action]}`
+  return d.is_correct ? `✓ Correcto: ${situation}, ${advice}.` : `✗ ${capitalize(situation)}, ${advice}. ${chosen}`
+}
+
+const signed = (text: string, n: number) => (n > 0 ? `+${text}` : text)
+
+/** Conteo como en la maqueta: "+3" y "+0,6". */
+export function countParts({ running, true: tc }: HiLoCount): { rc: string; tc: string } {
+  const value = tc === 0 ? 0 : tc // sin "-0,0"
+  const text = value.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  return { rc: signed(String(running), running), tc: signed(text, value) }
 }
