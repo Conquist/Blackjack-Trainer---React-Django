@@ -16,8 +16,10 @@ from rest_framework.exceptions import APIException
 
 from apps.users.models import BalanceTransaction
 
-from .engine import Round as EngineRound, Shoe
-from .models import GameSession, Hand, Round
+from .engine import Round as EngineRound, Shoe, card_value, is_pair
+from .engine.count import seen_running_count
+from .engine.strategy import basic_strategy, hand_action
+from .models import Action, Decision, GameSession, Hand, Round
 from .rules import TableRules
 
 RULE_FIELDS = list(TableRules.__dataclass_fields__)
@@ -122,14 +124,52 @@ def start_round(user, session_id: int, bet: int):
         if shoe.needs_shuffle():
             shoe.shuffle()
         number = (session.rounds.aggregate(n=Max("number"))["n"] or 0) + 1
-        rnd = Round.objects.create(session=session, number=number)
+        rnd = Round.objects.create(
+            session=session, number=number, running_count_at_start=seen_running_count(shoe.cards)
+        )
         _move_balance(user, BalanceTransaction.Kind.BET, -bet, rnd)
         engine = EngineRound(rules_of(session), shoe, bet)
         _save(rnd, engine, shoe, user)
         return rnd, engine, user
 
 
+def judge(engine: EngineRound, action: str) -> dict:
+    """Compara la jugada con la estrategia básica, con la situación de la mano antes de jugar.
+
+    Las jugadas de la mano se comparan con la jugada correcta para la mano; el seguro, con lo
+    que toca durante el seguro (no tomarlo o rendirse).
+    """
+    hand = engine.active_hand
+    correct = hand_action(engine) if action in Action.values else basic_strategy(engine)
+    return {
+        "action": action,
+        "correct_action": correct,
+        "is_correct": action == correct,
+        "player_total": hand.total,
+        "soft": hand.soft,
+        "pair": is_pair(hand.cards),
+        "dealer_upcard": card_value(engine.dealer_cards[0]),
+    }
+
+
+def _record(rnd: Round, hand_index: int, decision: dict) -> None:
+    hand = rnd.hands.get(index=hand_index)
+    Decision.objects.create(
+        hand=hand,
+        order=hand.decisions.count() + 1,
+        player_total=decision["player_total"],
+        is_soft=decision["soft"],
+        is_pair=decision["pair"],
+        dealer_upcard=decision["dealer_upcard"],
+        action=decision["action"],
+        correct_action=decision["correct_action"],
+        is_correct=decision["is_correct"],
+    )
+
+
 def play(user, round_id: int, action: str):
+    """Aplica la jugada. Devuelve también cómo era según la estrategia básica; las jugadas de
+    la mano (no el seguro) se guardan como `Decision`."""
     with transaction.atomic():
         user = _locked_user(user)
         rnd = get_object_or_404(
@@ -141,10 +181,14 @@ def play(user, round_id: int, action: str):
             raise GameError("Esa jugada no está permitida ahora.")
         _ensure_funds(user, engine.cost_of(action))
 
+        decision = judge(engine, action)
+        hand_index = engine.active_index
         staked = engine.total_staked
         engine.act(action)
         extra = engine.total_staked - staked  # 0 si la banca tenía blackjack al mirar
         if extra > 0:
             _move_balance(user, BalanceTransaction.Kind.BET, -extra, rnd)
         _save(rnd, engine, shoe, user)
-        return rnd, engine, user
+        if action in Action.values:
+            _record(rnd, hand_index, decision)
+        return rnd, engine, user, decision

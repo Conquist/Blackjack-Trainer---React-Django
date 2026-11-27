@@ -56,5 +56,5 @@ def start_round(request, session_id):
 def round_action(request, round_id):
     serializer = ActionSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    rnd, engine, user = services.play(request.user, round_id, serializer.validated_data["action"])
-    return Response(round_payload(rnd, engine, user))
+    rnd, engine, user, decision = services.play(request.user, round_id, serializer.validated_data["action"])
+    return Response(round_payload(rnd, engine, user, decision))

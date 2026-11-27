@@ -1,7 +1,8 @@
 from rest_framework import serializers
 
 from .engine import hand_total
-from .services import RULE_FIELDS, round_in_progress, engine_of
+from .engine.count import decks_remaining, seen_running_count, true_count
+from .services import RULE_FIELDS, engine_of, round_in_progress, shoe_of
 
 
 class TableRulesSerializer(serializers.Serializer):
@@ -36,8 +37,18 @@ def _money(value) -> str | None:
     return None if value is None else f"{value:.2f}"
 
 
-def round_payload(rnd, engine, user) -> dict:
-    """Estado de la ronda para el jugador. La carta oculta solo se enseña al liquidar."""
+def count_payload(remaining, hidden=()) -> dict:
+    """Conteo Hi-Lo de las cartas vistas. Solo depende de lo que el jugador ya ha visto."""
+    running = seen_running_count(remaining, hidden)
+    unseen = len(remaining) + len(hidden)
+    return {"running": running, "true": true_count(running, unseen), "decks_remaining": decks_remaining(unseen)}
+
+
+def round_payload(rnd, engine, user, decision=None) -> dict:
+    """Estado de la ronda para el jugador. La carta oculta solo se enseña al liquidar.
+
+    `decision` es la última jugada comparada con la estrategia básica (`services.judge`).
+    """
     settled = engine.phase == "settled"
     dealer = list(engine.dealer_cards) if settled else [engine.dealer_cards[0], None]
     return {
@@ -63,13 +74,17 @@ def round_payload(rnd, engine, user) -> dict:
         "legal_actions": engine.legal_actions(),
         "net_result": _money(engine.net_result),
         "balance": _money(user.virtual_balance),
+        "decision": decision,
+        "count": count_payload(engine.shoe.cards, [] if settled else engine.dealer_cards[1:]),
     }
 
 
 def session_payload(session, user) -> dict:
     rnd = round_in_progress(session)
+    payload = round_payload(rnd, engine_of(rnd), user) if rnd else None
     return {
         "id": session.pk,
         "rules": TableRulesSerializer({f: getattr(session, f) for f in RULE_FIELDS}).data,
-        "round": round_payload(rnd, engine_of(rnd), user) if rnd else None,
+        "count": payload["count"] if payload else count_payload(shoe_of(session).cards),
+        "round": payload,
     }
