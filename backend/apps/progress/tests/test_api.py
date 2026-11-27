@@ -112,9 +112,9 @@ class TestRunningCount:
         assert (speeds["slow"]["attempts"], speeds["slow"]["correct"], speeds["slow"]["accuracy"]) == (4, 3, 75.0)
         assert (speeds["medium"]["attempts"], speeds["medium"]["correct"], speeds["medium"]["accuracy"]) == (6, 4, 66.7)
         assert (speeds["fast"]["attempts"], speeds["fast"]["correct"], speeds["fast"]["accuracy"]) == (2, 1, 50.0)
-        # Y el total del ejercicio: 8 de 13.
+        # Y el total del ejercicio: 8 de 12.
         rc = data["running_count"]
-        assert (rc["attempts"], rc["correct"], rc["accuracy"]) == (13, 8, 61.5)
+        assert (rc["attempts"], rc["correct"], rc["accuracy"]) == (12, 8, 66.7)
 
     @pytest.mark.parametrize(
         "speed_ms, speed",
