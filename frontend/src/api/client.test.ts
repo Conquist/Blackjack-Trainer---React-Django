@@ -63,6 +63,19 @@ describe('cliente de la API (auth)', () => {
     expect(error.fields.password?.[0]).toMatch(/demasiado corta/)
   })
 
+  it('sin "detail", el mensaje del error es el primero de los errores por campo', async () => {
+    createFakeBackend({
+      users: [{ username: 'sandro' }],
+      loggedInAs: 'sandro',
+      game: { deal: () => ({ status: 400, body: { bet: ['Asegúrese de que este valor es mayor o igual a 10.'] } }) },
+    })
+
+    const error = (await api.game.deal(1, 5).catch((e: unknown) => e)) as ApiError
+
+    expect(error.status).toBe(400)
+    expect(error.message).toBe('Asegúrese de que este valor es mayor o igual a 10.')
+  })
+
   it('logout() acepta la respuesta 204 sin cuerpo', async () => {
     createFakeBackend({ users: [{ username: 'sandro' }], loggedInAs: 'sandro' })
     await expect(api.auth.logout()).resolves.toBeUndefined()

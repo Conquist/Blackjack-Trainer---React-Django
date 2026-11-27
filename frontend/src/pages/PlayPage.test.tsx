@@ -208,6 +208,30 @@ describe('Pantalla Jugar (mesa)', () => {
     expect(handGroup(1)).not.toHaveAttribute('aria-current')
   })
 
+  it('no deja repartir por debajo de la apuesta mínima y lo explica', async () => {
+    const user = userEvent.setup()
+    await openTable()
+
+    await user.click(button('Ficha de 5'))
+    expect(button('Repartir')).toBeDisabled()
+    expect(screen.getByText('La apuesta mínima es de 10 fichas.')).toBeInTheDocument()
+
+    await user.click(button('Ficha de 5'))
+    expect(button('Repartir')).toBeEnabled()
+    expect(screen.queryByText('La apuesta mínima es de 10 fichas.')).not.toBeInTheDocument()
+  })
+
+  it('muestra los errores por campo de la API', async () => {
+    const user = userEvent.setup()
+    await openTable({
+      deal: () => ({ status: 400, body: { bet: ['Asegúrese de que este valor es menor o igual a 500.'] } }),
+    })
+
+    await deal(user, 100)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Asegúrese de que este valor es menor o igual a 500.')
+  })
+
   it('muestra los errores de la API al repartir', async () => {
     const user = userEvent.setup()
     await openTable({ deal: () => ({ status: 400, body: { detail: 'No tienes saldo suficiente.' } }) })
