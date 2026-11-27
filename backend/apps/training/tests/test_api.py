@@ -93,7 +93,7 @@ class TestSesiones:
         assert TrainingSession.objects.count() == 0
 
     @pytest.mark.parametrize(
-        "mode, settings, field",
+        "mode, values, field",
         [
             ("running_count", {"cards": 0}, "cards"),
             ("running_count", {"cards": 53}, "cards"),
@@ -107,8 +107,9 @@ class TestSesiones:
             ("basic_strategy", {"surrender": "a veces"}, "surrender"),
         ],
     )
-    def test_ajustes_no_validos(self, client, mode, settings, field):
-        r = client.post(SESSIONS, {"mode": mode, "settings": settings}, format="json")
+    def test_ajustes_no_validos(self, client, mode, values, field):
+        # «values» y no «settings»: ese nombre es el fixture de pytest-django que usa conftest.py.
+        r = client.post(SESSIONS, {"mode": mode, "settings": values}, format="json")
         assert r.status_code == 400
         assert field in r.json()["settings"]
         assert TrainingSession.objects.count() == 0
