@@ -53,6 +53,7 @@ export function Table({ rules, round, bet, busy, error, onChip, onClearBet, onDe
   const inProgress = round?.status === 'in_progress'
   const legal = new Set(round?.legal_actions ?? [])
   const can = (a: GameAction) => !busy && legal.has(a)
+  const belowMin = bet > 0 && bet < rules.min_bet
 
   return (
     <div className="grid justify-items-center gap-6 rounded-[22px_22px_120px_120px/22px_22px_60px_60px] bg-[radial-gradient(130%_100%_at_50%_-10%,var(--color-table),var(--color-table-deep))] px-6 pt-7 pb-10 text-felt-ink shadow-[inset_0_0_0_1px_var(--color-line)]">
@@ -142,10 +143,18 @@ export function Table({ rules, round, bet, busy, error, onChip, onClearBet, onDe
         <button type="button" className={tableButton} disabled={inProgress || busy || bet === 0} onClick={onClearBet}>
           Borrar apuesta
         </button>
-        <button type="button" className="btn-primary min-w-24 disabled:opacity-50" disabled={inProgress || busy || bet === 0} onClick={onDeal}>
+        <button
+          type="button"
+          className="btn-primary min-w-24 disabled:opacity-50"
+          disabled={inProgress || busy || bet === 0 || belowMin}
+          onClick={onDeal}
+        >
           Repartir
         </button>
       </div>
+      {belowMin && !inProgress && (
+        <p className="text-center text-[0.85rem] text-warn">La apuesta mínima es de {rules.min_bet} fichas.</p>
+      )}
     </div>
   )
 }

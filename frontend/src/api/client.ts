@@ -26,7 +26,9 @@ export class ApiError extends Error {
     const fields = body && typeof body === 'object' && !('detail' in body) ? (body as FieldErrors) : {}
     const detail =
       body && typeof body === 'object' && 'detail' in body ? String((body as { detail: unknown }).detail) : null
-    super(detail ?? `Error ${status} en la API`)
+    // Sin "detail" (errores por campo de DRF), se muestra el primero de ellos.
+    const firstField = Object.values(fields).find((msgs) => msgs?.length)?.[0]
+    super(detail ?? firstField ?? `Error ${status} en la API`)
     this.name = 'ApiError'
     this.status = status
     this.fields = fields
