@@ -6,4 +6,5 @@ app_name = "progress"
 
 urlpatterns = [
     path("", views.status, name="status"),
+    path("training/", views.training_progress, name="training"),
 ]
