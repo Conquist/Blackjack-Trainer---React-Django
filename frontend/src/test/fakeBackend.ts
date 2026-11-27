@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
-import type { RoundState, TableRules } from '../api/types'
+import type { HiLoCount, RoundState, TableRules } from '../api/types'
 import { academyFixture, type FakeLesson, type FakeLevel } from './academyData'
-import { defaultRules } from './gameData'
+import { defaultRules, freshCount } from './gameData'
 
 /** Respuesta guionizada de la mesa: el estado de la ronda o un error de la API. */
 export type FakeReply = RoundState | { status: number; body: unknown }
@@ -14,6 +14,8 @@ export interface FakeGame {
   rules?: Partial<TableRules>
   /** Ronda en juego al entrar en la mesa. */
   round?: RoundState | null
+  /** Conteo Hi-Lo de la partida al entrar en la mesa. */
+  count?: HiLoCount
   deal?: (bet: number) => FakeReply
   act?: (action: string, round: RoundState) => FakeReply
 }
@@ -119,14 +121,15 @@ export function createFakeBackend(
 
   const handleGame = (method: string, path: string, body: Record<string, unknown>): Response | null => {
     if (method === 'GET' && path === '/api/game/sessions/current/') {
-      return json(200, { id: state.game.sessionId, rules: state.game.rules, round: inProgress() ? state.game.round : null })
+      const count = opts.game?.count ?? freshCount
+      return json(200, { id: state.game.sessionId, rules: state.game.rules, count, round: inProgress() ? state.game.round : null })
     }
     if (method === 'POST' && path === '/api/game/sessions/') {
       if (inProgress()) return json(409, { detail: 'Termina la ronda antes de cambiar las reglas.' })
       state.game.sessionId += 1
       state.game.rules = { ...defaultRules, ...body } as TableRules
       state.game.round = null
-      return json(201, { id: state.game.sessionId, rules: state.game.rules, round: null })
+      return json(201, { id: state.game.sessionId, rules: state.game.rules, count: freshCount, round: null })
     }
     if (method === 'POST' && path === `/api/game/sessions/${state.game.sessionId}/rounds/`) {
       return gameReply(opts.game?.deal?.(Number(body.bet)), 201)

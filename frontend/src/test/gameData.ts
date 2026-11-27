@@ -1,4 +1,4 @@
-import type { PlayerHand, RoundState, TableRules } from '../api/types'
+import type { HiLoCount, PlayerHand, RoundState, TableRules } from '../api/types'
 
 /** Reglas por defecto de la plataforma (apps/game/rules.py). */
 export const defaultRules: TableRules = {
@@ -13,6 +13,9 @@ export const defaultRules: TableRules = {
   min_bet: 10,
   max_bet: 500,
 }
+
+/** Conteo de un zapato de 6 barajas sin empezar. */
+export const freshCount: HiLoCount = { running: 0, true: 0, decks_remaining: 6 }
 
 export function hand(overrides: Partial<PlayerHand> = {}): PlayerHand {
   return {
@@ -41,6 +44,8 @@ export function roundState(overrides: Partial<RoundState> = {}): RoundState {
     legal_actions: ['hit', 'stand', 'double', 'surrender'],
     net_result: null,
     balance: '975.00',
+    decision: null,
+    count: freshCount,
     ...overrides,
   }
 }

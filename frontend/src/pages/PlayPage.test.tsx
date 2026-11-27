@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import type { Decision, RoundState } from '../api/types'
 import { createFakeBackend, type FakeGame } from '../test/fakeBackend'
 import { hand, roundState, settledAfterDouble } from '../test/gameData'
 import { renderApp } from '../test/renderApp'
@@ -280,11 +281,159 @@ describe('Pantalla Jugar (mesa)', () => {
     expect(button('Cambiar reglas')).toBeDisabled()
   })
 
-  it('las ayudas aparecen como próximamente', async () => {
+})
+
+describe('Ayudas de la mesa', () => {
+  const helps = () => screen.getByRole('region', { name: 'Ayudas' })
+  const correction = () => within(helps()).getByRole('checkbox', { name: 'Corregir con estrategia básica' })
+  const countToggle = () => within(helps()).getByRole('checkbox', { name: 'Mostrar conteo Hi-Lo' })
+  const hud = () => screen.queryByLabelText('Conteo Hi-Lo')
+
+  const decision = (overrides: Partial<Decision> = {}): Decision => ({
+    action: 'double',
+    correct_action: 'double',
+    is_correct: true,
+    player_total: 11,
+    soft: false,
+    pair: false,
+    dealer_upcard: 6,
+    ...overrides,
+  })
+
+  /** Reparte la ronda de la maqueta (11 contra 6); a la siguiente acción el backend responde con `reply`. */
+  async function playOnce(reply: RoundState, game: FakeGame = {}) {
+    const user = userEvent.setup()
+    await openTable({ deal: () => roundState(), act: () => reply, ...game })
+    await deal(user, 25)
+    await screen.findByText(/Elige una acción/)
+    return user
+  }
+
+  it('hay dos ayudas: la corrección activada y el conteo desactivado; ya no está la ventaja de la casa', async () => {
     await openTable()
 
-    const helps = screen.getByRole('region', { name: 'Ayudas' })
-    expect(within(helps).getByText('Próximamente')).toBeInTheDocument()
-    for (const box of within(helps).getAllByRole('checkbox')) expect(box).toBeDisabled()
+    expect(correction()).toBeEnabled()
+    expect(correction()).toBeChecked()
+    expect(countToggle()).toBeEnabled()
+    expect(countToggle()).not.toBeChecked()
+    expect(within(helps()).getAllByRole('checkbox')).toHaveLength(2)
+    expect(screen.queryByText(/ventaja de la casa/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('Próximamente')).not.toBeInTheDocument()
+  })
+
+  it('una jugada correcta se marca y se ve también el resultado', async () => {
+    const user = await playOnce(settledAfterDouble({ decision: decision() }))
+    await user.click(button('Doblar'))
+
+    expect(await screen.findByText('✓ Correcto: con 11 duro contra un 6, la estrategia básica dice doblar.')).toBeInTheDocument()
+    expect(screen.getByText('Ganas 50 fichas.')).toBeInTheDocument()
+  })
+
+  it('una jugada incorrecta dice qué tocaba', async () => {
+    const user = await playOnce(
+      roundState({
+        hands: [hand({ cards: ['6C', '5H', '2D'], total: 13 })],
+        legal_actions: ['hit', 'stand'],
+        decision: decision({ action: 'hit' }),
+      }),
+    )
+    await user.click(button('Pedir'))
+
+    expect(
+      await screen.findByText('✗ Con 11 duro contra un 6, la estrategia básica dice doblar. Has elegido pedir.'),
+    ).toBeInTheDocument()
+    expect(message()).toHaveTextContent('13 duro contra un 6. Elige una acción.')
+  })
+
+  it.each([
+    [{ player_total: 18, soft: true, dealer_upcard: 3 }, 'con 18 blando contra un 3'],
+    [{ player_total: 16, pair: true, dealer_upcard: 11 }, 'con una pareja de 8 contra un As'],
+    [{ player_total: 12, soft: true, pair: true, dealer_upcard: 10 }, 'con una pareja de ases contra un 10'],
+    [{ player_total: 20, pair: true, dealer_upcard: 2 }, 'con una pareja de 10 contra un 2'],
+  ])('describe la mano: %o', async (situation, text) => {
+    const user = await playOnce(settledAfterDouble({ decision: decision(situation) }))
+    await user.click(button('Doblar'))
+
+    expect(await screen.findByText(new RegExp(text))).toBeInTheDocument()
+  })
+
+  it.each([
+    ['surrender', 'rendirse'],
+    ['split', 'dividir'],
+    ['stand', 'plantarse'],
+    ['hit', 'pedir'],
+  ] as const)('nombra la jugada correcta %s', async (correct, name) => {
+    const user = await playOnce(settledAfterDouble({ decision: decision({ is_correct: false, correct_action: correct }) }))
+    await user.click(button('Doblar'))
+
+    expect(await screen.findByText(new RegExp(`dice ${name}\\. Has elegido doblar\\.`))).toBeInTheDocument()
+  })
+
+  it('el seguro: la estrategia básica no lo toma nunca', async () => {
+    const user = userEvent.setup()
+    const insurance = roundState({ phase: 'insurance', dealer: { cards: ['AD', null], total: 11 }, legal_actions: ['insurance', 'no_insurance'] })
+    let reply = settledAfterDouble({
+      decision: decision({ action: 'insurance', correct_action: 'no_insurance', is_correct: false, dealer_upcard: 11 }),
+    })
+    await openTable({ deal: () => insurance, act: () => reply })
+    await deal(user, 25)
+    await user.click(await screen.findByRole('button', { name: 'Tomar seguro' }))
+    expect(
+      await screen.findByText('✗ La estrategia básica dice no tomar nunca el seguro. Has elegido tomarlo.'),
+    ).toBeInTheDocument()
+
+    reply = settledAfterDouble({
+      decision: decision({ action: 'no_insurance', correct_action: 'no_insurance', is_correct: true, dealer_upcard: 11 }),
+    })
+    await deal(user)
+    await user.click(await screen.findByRole('button', { name: 'Sin seguro' }))
+    expect(await screen.findByText('✓ Correcto: la estrategia básica dice no tomar nunca el seguro.')).toBeInTheDocument()
+  })
+
+  it('sin la corrección solo dice qué has elegido', async () => {
+    const user = await playOnce(settledAfterDouble({ decision: decision({ action: 'hit', is_correct: false }) }))
+    await user.click(correction())
+    await user.click(button('Doblar'))
+
+    expect(await screen.findByText('Has elegido pedir.')).toBeInTheDocument()
+    expect(screen.queryByText(/estrategia básica dice/)).not.toBeInTheDocument()
+    expect(screen.getByText('Ganas 50 fichas.')).toBeInTheDocument()
+  })
+
+  it('al repartir no hay corrección de la ronda anterior', async () => {
+    const user = await playOnce(settledAfterDouble({ decision: decision() }))
+    await user.click(button('Doblar'))
+    await screen.findByText(/✓ Correcto/)
+
+    await user.click(button('Repartir'))
+    await screen.findByText('11 duro contra un 6. Elige una acción.')
+    expect(screen.queryByText(/✓ Correcto/)).not.toBeInTheDocument()
+  })
+
+  it('el conteo está oculto hasta activarlo y sigue a la ronda', async () => {
+    const user = await playOnce(settledAfterDouble({ count: { running: -2, true: -0.4, decks_remaining: 5.8 } }), {
+      count: { running: 3, true: 0.6, decks_remaining: 5 },
+    })
+    expect(hud()).not.toBeInTheDocument()
+
+    await user.click(countToggle())
+    expect(hud()).toHaveTextContent('RC 0')
+    expect(hud()).toHaveTextContent('TC 0,0')
+
+    await user.click(button('Doblar'))
+    await waitFor(() => expect(hud()).toHaveTextContent('RC -2'))
+    expect(hud()).toHaveTextContent('TC -0,4')
+
+    await user.click(countToggle())
+    expect(hud()).not.toBeInTheDocument()
+  })
+
+  it('el conteo de la partida se ve antes de la primera ronda', async () => {
+    const user = userEvent.setup()
+    await openTable({ count: { running: 3, true: 0.6, decks_remaining: 5 } })
+
+    await user.click(countToggle())
+    expect(hud()).toHaveTextContent('RC +3')
+    expect(hud()).toHaveTextContent('TC +0,6')
   })
 })
