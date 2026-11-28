@@ -16,6 +16,7 @@ describe('Inicio: tarjetas de los pilares', () => {
   it.each([
     ['Jugar', '/jugar', 'Mesa de blackjack con un As de picas, un rey de corazones y una pila de fichas'],
     ['Aprender', '/aprender', 'Birrete de graduación sobre una tabla de estrategia básica de colores'],
+    ['Entrenar', '/entrenar', 'Cronómetro junto a una fila de cartas que salen una tras otra'],
     ['Progresar', '/progresar', 'Gráfica de barras que crece con una línea de tendencia al alza'],
   ])('«%s» lleva a %s y enseña su ilustración con un texto alternativo descriptivo', async (title, href, alt) => {
     await openHome()
@@ -33,7 +34,7 @@ describe('Inicio: tarjetas de los pilares', () => {
 
   it('cada ilustración es distinta', async () => {
     await openHome()
-    const sources = ['Jugar', 'Aprender', 'Progresar'].map((t) => within(pillar(t)).getByRole('img').getAttribute('src'))
-    expect(new Set(sources).size).toBe(3)
+    const sources = ['Jugar', 'Aprender', 'Entrenar', 'Progresar'].map((t) => within(pillar(t)).getByRole('img').getAttribute('src'))
+    expect(new Set(sources).size).toBe(4)
   })
 })

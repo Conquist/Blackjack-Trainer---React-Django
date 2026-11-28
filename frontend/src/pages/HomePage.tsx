@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import learnArt from '../assets/home/aprender.svg'
+import trainArt from '../assets/home/entrenar.svg'
 import playArt from '../assets/home/jugar.svg'
 import progressArt from '../assets/home/progresar.svg'
 import { PageHeader } from '../components/PageHeader'
@@ -30,7 +31,13 @@ const pillars: Pillar[] = [
     text: 'Academia por niveles: de las reglas básicas al conteo de cartas.',
     art: { src: learnArt, alt: 'Birrete de graduación sobre una tabla de estrategia básica de colores' },
   },
-  { n: '03', to: '/entrenar', title: 'Entrenar', text: 'Hi-Lo, Running Count, True Count y ejercicios de velocidad.' },
+  {
+    n: '03',
+    to: '/entrenar',
+    title: 'Entrenar',
+    text: 'Hi-Lo, Running Count, True Count y ejercicios de velocidad.',
+    art: { src: trainArt, alt: 'Cronómetro junto a una fila de cartas que salen una tras otra' },
+  },
   {
     n: '04',
     to: '/progresar',

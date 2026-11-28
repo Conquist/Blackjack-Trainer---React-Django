@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
+  <!-- Entrenar: cronómetro y cartas que salen una tras otra, como en el ejercicio de Running Count.
+       Colores de los tokens de src/index.css (table, table-deep, felt, gold) y de las cartas (Card.tsx). -->
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="0%" r="120%">
+      <stop offset="0" stop-color="#163042"/>
+      <stop offset="1" stop-color="#0b1822"/>
+    </radialGradient>
+    <path id="spade" d="M0-9C-3-5-9-2-9 2.5c0 3 2.5 4.7 5 4.7 1.4 0 2.5-.6 3.2-1.4L-2.2 9.5h4.4L.8 5.8c.7.8 1.8 1.4 3.2 1.4 2.5 0 5-1.7 5-4.7C9-2 3-5 0-9z"/>
+    <path id="heart" d="M0 8.5C-4 5-9 1.5-9-3c0-3.2 2.4-5.5 5-5.5 1.8 0 3.2 1 4 2.5.8-1.5 2.2-2.5 4-2.5 2.6 0 5 2.3 5 5.5C9 1.5 4 5 0 8.5z"/>
+    <path id="diamond" d="M0-9L7 0 0 9-7 0z"/>
+    <g id="card">
+      <rect width="30" height="42" rx="4" fill="#fdfdfb" stroke="#cfd4cf"/>
+    </g>
+  </defs>
+
+  <rect width="160" height="120" rx="12" fill="url(#felt)"/>
+  <rect x=".5" y=".5" width="159" height="119" rx="11.5" fill="none" stroke="#1fe06a" stroke-opacity=".18"/>
+
+  <!-- Cronómetro -->
+  <ellipse cx="42" cy="94" rx="22" ry="4" fill="#000" opacity=".28"/>
+  <rect x="36" y="22" width="12" height="6" rx="2" fill="#1fe06a"/>
+  <path d="M59 35l5-5" stroke="#1fe06a" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="42" cy="58" r="27" fill="#0a1620" stroke="#1fe06a" stroke-width="5"/>
+  <path d="M42 58V31a27 27 0 0 1 23.4 40.5z" fill="#1fe06a" opacity=".22"/>
+  <g stroke="#eef4f8" stroke-opacity=".45" stroke-width="2" stroke-linecap="round">
+    <path d="M42 36v4M42 76v4M20 58h4M60 58h4"/>
+  </g>
+  <path d="M42 58l12 8" stroke="#ffc23d" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="42" cy="58" r="3.5" fill="#ffc23d"/>
+
+  <!-- Cartas que van saliendo: las primeras ya se desvanecen -->
+  <path d="M80 88h-8M84 94h-10" stroke="#eef4f8" stroke-opacity=".25" stroke-width="2" stroke-linecap="round"/>
+  <g opacity=".35" transform="rotate(-6 95 60)">
+    <use href="#card" x="80" y="39"/>
+    <use href="#diamond" transform="translate(95 60)" fill="#c0392b"/>
+  </g>
+  <g opacity=".65" transform="rotate(-2 112 62)">
+    <use href="#card" x="97" y="41"/>
+    <use href="#spade" transform="translate(112 62)" fill="#1b1b1b"/>
+  </g>
+  <g transform="rotate(5 130 64)">
+    <use href="#card" x="115" y="43"/>
+    <use href="#heart" transform="translate(130 64) scale(1.1)" fill="#c0392b"/>
+  </g>
+  <path d="M118 30l4-6M128 28l1-7M138 30l-2-6" stroke="#ffc23d" stroke-width="2" stroke-linecap="round"/>
+</svg>
