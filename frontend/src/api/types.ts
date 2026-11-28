@@ -6,13 +6,18 @@ export interface HealthResponse {
   pillars: string[]
 }
 
+/**
+ * Rendición: sin rendición, temprana (con las dos primeras cartas, antes de que la banca mire si
+ * tiene blackjack) o tardía (después de mirar; con blackjack de la banca ya no se ofrece).
+ */
+export type SurrenderMode = 'none' | 'early' | 'late'
+
 export interface TableRules {
   decks: number
   dealer_hits_soft_17: boolean
   blackjack_payout: '3:2' | '6:5'
   double_after_split: boolean
-  /** Rendición temprana: antes de que la banca mire la carta oculta. */
-  surrender: boolean
+  surrender: SurrenderMode
   insurance: boolean
   max_splits: number
   penetration: number
@@ -106,8 +111,8 @@ export interface StrategySettings {
   decks: number
   dealer_hits_soft_17: boolean
   double_after_split: boolean
-  /** Rendición temprana: contra un 10 o un As se decide antes de que la banca mire. */
-  surrender: boolean
+  /** Con temprana, contra un 10 o un As se decide antes de que la banca mire; con tardía, después. */
+  surrender: SurrenderMode
 }
 
 export type TrainingSettings = RunningCountSettings | TrueCountSettings | StrategySettings
@@ -194,6 +199,26 @@ export interface TrainingProgress {
   }
   true_count: ExerciseProgress
   basic_strategy: ExerciseProgress
+}
+
+/** Una mano liquidada: su resultado neto, el acumulado desde la recarga y el saldo que quedó. Importes en fichas. */
+export interface BalancePoint {
+  round: number
+  settled_at: string
+  net: string
+  cumulative: string
+  balance: string
+}
+
+/** Ganancias y pérdidas de la mesa desde la última recarga (apps/progress/balance.py). */
+export interface BalanceSeries {
+  /** Fecha de la última recarga; null si nunca ha recargado (cuenta desde el principio). */
+  since: string | null
+  start_balance: string
+  hands: number
+  net: string
+  /** Las manos, de la más antigua a la más reciente. */
+  points: BalancePoint[]
 }
 
 // --- Usuarios y sesión (apps/users/serializers.py) ---

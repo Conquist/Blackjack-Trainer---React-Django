@@ -15,3 +15,9 @@ export function chartLabel(metric: string, values: string[]): string {
     ? `${metric} en tu última tanda: ${values[0]}`
     : `${metric} en tus últimas tandas: de ${values[0]} a ${values[values.length - 1]}`
 }
+
+/** Fichas con hasta dos decimales: "1025", "12,5". */
+export const chips = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 })
+
+/** Fichas con signo (menos tipográfico): "+25", "−12,5", "0". */
+export const signedChips = (n: number) => (n > 0 ? `+${chips(n)}` : n < 0 ? `−${chips(-n)}` : '0')

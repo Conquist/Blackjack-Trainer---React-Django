@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import type { TrainingProgress } from '../api/types'
+import type { BalanceSeries, TrainingProgress } from '../api/types'
 import { createFakeBackend } from '../test/fakeBackend'
-import { emptyProgress, noStats } from '../test/progressData'
+import { emptyBalance, emptyProgress, noStats } from '../test/progressData'
 import { renderApp } from '../test/renderApp'
 
 /** Un usuario que ha entrenado los tres ejercicios. Las tandas van de la más antigua a la más reciente. */
@@ -155,5 +156,167 @@ describe('Pantalla Progresar', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Error interno del servidor.')
     expect(screen.queryByRole('region', { name: 'Running Count' })).not.toBeInTheDocument()
+  })
+})
+
+/** Ganancias desde la última recarga: ganó 25, perdió 50, empató y se rindió con 20. */
+const balance: BalanceSeries = {
+  since: '2026-11-27T10:00:00Z',
+  start_balance: '1000.00',
+  hands: 4,
+  net: '-35.00',
+  points: [
+    { round: 11, settled_at: '2026-11-27T10:05:00Z', net: '25.00', cumulative: '25.00', balance: '1025.00' },
+    { round: 12, settled_at: '2026-11-27T10:06:00Z', net: '-50.00', cumulative: '-25.00', balance: '975.00' },
+    { round: 13, settled_at: '2026-11-27T10:07:00Z', net: '0.00', cumulative: '-25.00', balance: '975.00' },
+    { round: 14, settled_at: '2026-11-27T10:08:00Z', net: '-10.00', cumulative: '-35.00', balance: '965.00' },
+  ],
+}
+
+async function openBalance(data: BalanceSeries | { status: number; body: unknown }) {
+  createFakeBackend({ users: [{ username: 'sandro' }], loggedInAs: 'sandro', balance: data })
+  renderApp('/progresar')
+  const el = await section('Ganancias desde la última recarga')
+  await waitFor(() => expect(within(el).queryByText('Cargando tus manos…')).not.toBeInTheDocument())
+  return el
+}
+
+/** Tramos de la línea: verde (gain) por encima de 0 y rojo (loss) por debajo, en orden. */
+const tones = (el: HTMLElement) => Array.from(chart(el).querySelectorAll('[data-tone]')).map((l) => l.getAttribute('data-tone'))
+
+describe('Progresar: ganancias y pérdidas de la mesa', () => {
+  it('pide la serie del usuario y enseña el resultado y el saldo', async () => {
+    const el = await openBalance(balance)
+
+    expect(within(el).getByText(/Desde la recarga del 27 nov/)).toBeInTheDocument()
+    expect(kpi(el, 'Resultado')).toHaveTextContent('−35')
+    expect(kpi(el, 'Resultado')).not.toHaveTextContent('fichas')
+    expect(kpi(el, 'Resultado')).toHaveTextContent('4 manos')
+    expect(kpi(el, 'Saldo')).toHaveTextContent('965')
+    expect(kpi(el, 'Saldo')).toHaveTextContent('Al recargar: 1000')
+  })
+
+  it('dibuja el acumulado mano a mano desde 0, verde por encima y rojo por debajo', async () => {
+    const el = await openBalance(balance)
+
+    expect(chart(el)).toHaveAccessibleName('Resultado acumulado desde la recarga: de +25 a −35 fichas en 4 manos')
+    expect(points(el)).toEqual([
+      'Mano 1 · +25 · acumulado +25 fichas (saldo 1025)',
+      'Mano 2 · −50 · acumulado −25 fichas (saldo 975)',
+      'Mano 3 · 0 · acumulado −25 fichas (saldo 975)',
+      'Mano 4 · −10 · acumulado −35 fichas (saldo 965)',
+    ])
+    expect(tones(el)).toEqual(['gain', 'loss'])
+    expect(within(chart(el)).getByText('0')).toBeInTheDocument() // la línea del cero
+  })
+
+  it('si siempre va ganando, la línea es toda verde', async () => {
+    const el = await openBalance({
+      ...balance,
+      hands: 2,
+      net: '40.00',
+      points: [
+        { round: 1, settled_at: '2026-11-27T10:05:00Z', net: '15.00', cumulative: '15.00', balance: '1015.00' },
+        { round: 2, settled_at: '2026-11-27T10:06:00Z', net: '25.00', cumulative: '40.00', balance: '1040.00' },
+      ],
+    })
+
+    expect(kpi(el, 'Resultado')).toHaveTextContent('+40')
+    expect(tones(el)).toEqual(['gain'])
+  })
+
+  it('si va perdiendo desde la primera mano, la línea es toda roja', async () => {
+    const el = await openBalance({
+      ...balance,
+      hands: 1,
+      net: '-12.50',
+      points: [{ round: 1, settled_at: '2026-11-27T10:05:00Z', net: '-12.50', cumulative: '-12.50', balance: '987.50' }],
+    })
+
+    expect(kpi(el, 'Resultado')).toHaveTextContent('−12,5')
+    expect(kpi(el, 'Resultado')).toHaveTextContent('1 mano')
+    expect(tones(el)).toEqual(['loss'])
+  })
+
+  it('sin recargas cuenta desde el principio', async () => {
+    const el = await openBalance({ ...balance, since: null })
+    expect(within(el).getByText(/Desde que empezaste a jugar/)).toBeInTheDocument()
+  })
+
+  it('sin manos desde la recarga, estado vacío sin gráfica', async () => {
+    const el = await openBalance(emptyBalance())
+
+    expect(within(el).getByText('Aún no has jugado ninguna mano desde la última recarga.')).toBeInTheDocument()
+    expect(within(el).getByRole('link', { name: 'Ir a Jugar' })).toHaveAttribute('href', '/jugar')
+    expect(within(el).queryByRole('img')).not.toBeInTheDocument()
+    expect(within(el).queryByRole('group')).not.toBeInTheDocument()
+    expect(el).not.toHaveTextContent(/NaN|undefined|null/)
+  })
+
+  it('si la API de la serie falla, lo dice en su sección y el resto se ve', async () => {
+    const el = await openBalance({ status: 500, body: { detail: 'Error interno del servidor.' } })
+
+    expect(await within(el).findByRole('alert')).toHaveTextContent('Error interno del servidor.')
+    expect(await section('Running Count')).toBeInTheDocument()
+  })
+})
+
+describe('Progresar: borrar todas tus estadísticas', () => {
+  async function openWithData(reset?: { status: number; body: unknown }) {
+    const backend = createFakeBackend({ users: [{ username: 'sandro' }], loggedInAs: 'sandro', progress, balance, reset })
+    renderApp('/progresar')
+    await screen.findByRole('group', { name: 'Resultado' })
+    await section('Estrategia básica')
+    return backend
+  }
+
+  it('pide confirmación y, al confirmar, borra y enseña Progresar vacío', async () => {
+    const user = userEvent.setup()
+    const backend = await openWithData()
+
+    await user.click(screen.getByRole('button', { name: 'Borrar mis estadísticas' }))
+    const dialog = screen.getByRole('alertdialog', { name: '¿Borrar todas tus estadísticas?' })
+    expect(dialog).toHaveTextContent('tus tandas de Entrenar y tu historial de la mesa')
+    expect(dialog).toHaveTextContent('Tu saldo y las reglas de la mesa se quedan como están.')
+    expect(backend.requestsTo('/api/progress/reset/')).toHaveLength(0)
+
+    await user.click(within(dialog).getByRole('button', { name: 'Sí, borrar todo' }))
+
+    expect(await screen.findByText('Aún no has jugado ninguna mano desde la última recarga.')).toBeInTheDocument()
+    expect(within(await section('Estrategia básica')).getByText('Aún no has hecho este ejercicio.')).toBeInTheDocument()
+    expect(backend.requestsTo('/api/progress/reset/')).toHaveLength(1)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Estadísticas borradas.')
+    expect(document.body).not.toHaveTextContent(/eyebrow=|title=/)
+  })
+
+  it('no se cuela código como texto en la página', async () => {
+    await openWithData()
+    expect(document.body).not.toHaveTextContent(/eyebrow=|title=|intro=/)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
+  it('cancelar no borra nada', async () => {
+    const user = userEvent.setup()
+    const backend = await openWithData()
+
+    await user.click(screen.getByRole('button', { name: 'Borrar mis estadísticas' }))
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(backend.requestsTo('/api/progress/reset/')).toHaveLength(0)
+    expect(kpi(await section('Estrategia básica'), 'Aciertos')).toHaveTextContent('84%')
+  })
+
+  it('si no se puede borrar (ronda en juego), lo dice y no cambia nada', async () => {
+    const user = userEvent.setup()
+    await openWithData({ status: 409, body: { detail: 'Termina la ronda en juego antes de borrar tus estadísticas.' } })
+
+    await user.click(screen.getByRole('button', { name: 'Borrar mis estadísticas' }))
+    await user.click(screen.getByRole('button', { name: 'Sí, borrar todo' }))
+
+    const dialog = screen.getByRole('alertdialog')
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Termina la ronda en juego antes de borrar tus estadísticas.')
+    expect(kpi(await section('Estrategia básica'), 'Aciertos')).toHaveTextContent('84%')
   })
 })

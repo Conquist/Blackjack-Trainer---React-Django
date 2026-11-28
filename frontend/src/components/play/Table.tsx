@@ -128,7 +128,7 @@ export function Table({ rules, round, bet, busy, error, feedback, count, onChip,
       )}
 
       <div className="flex flex-wrap justify-center gap-2">
-        {ACTIONS.map(([action, label]) => (
+        {ACTIONS.filter(([action]) => action !== 'surrender' || rules.surrender !== 'none').map(([action, label]) => (
           <button key={action} type="button" className={tableButton} disabled={!can(action)} onClick={() => onAction(action)}>
             {label}
           </button>

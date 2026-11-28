@@ -53,7 +53,7 @@ export function StrategyDrill({ settings }: { settings: StrategySettings }) {
 
   const hand = prompt ? handInfo(prompt.cards) : null
   const actions = ACTIONS.filter(
-    ([a]) => (a !== 'split' || hand?.pair) && (a !== 'surrender' || settings.surrender),
+    ([a]) => (a !== 'split' || hand?.pair) && (a !== 'surrender' || settings.surrender !== 'none'),
   )
 
   let feedback: string | null = null

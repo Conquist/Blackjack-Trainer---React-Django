@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { api } from '../api/client'
 import type { ExerciseProgress, TrainingProgress } from '../api/types'
 import { PageHeader } from '../components/PageHeader'
+import { BalanceSection } from '../components/progress/BalanceSection'
+import { ResetStats } from '../components/progress/ResetStats'
 import { ExerciseSection, Kpi } from '../components/progress/ExerciseSection'
 import { chartLabel, percent, plural, seconds, shortDate } from '../components/progress/format'
 import { PERCENT_SCALE, timeScale } from '../components/progress/scales'
@@ -108,16 +111,14 @@ function StrategySection({ data }: { data: ExerciseProgress }) {
   )
 }
 
-export function ProgressPage() {
+function ProgressContent() {
   const state = useApi(api.progress.training)
 
   return (
     <>
-      <PageHeader
-        eyebrow="Progresar"
-        title="Tu progreso"
-        intro="Aciertos y tiempos de tus ejercicios de Entrenar. Cada punto de las gráficas es una tanda: lo que haces en un ejercicio hasta que cambias de ejercicio o de ajustes."
-      />
+      <div className="mb-5">
+        <BalanceSection />
+      </div>
       {state.status === 'loading' && <p className="text-muted">Cargando tus estadísticas…</p>}
       {state.status === 'error' && (
         <p role="alert" className="panel text-bad">
@@ -131,6 +132,32 @@ export function ProgressPage() {
           <StrategySection data={state.data.basic_strategy} />
         </div>
       )}
+    </>
+  )
+}
+
+export function ProgressPage() {
+  // Al borrar las estadísticas se vuelve a montar el contenido para que pida los datos de nuevo.
+  const [version, setVersion] = useState(0)
+  const [cleared, setCleared] = useState(false)
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Progresar"
+        title="Tu progreso"
+        intro="Tus ganancias en la mesa desde la última recarga y los aciertos y tiempos de tus ejercicios de Entrenar. En las gráficas de los ejercicios, cada punto es una tanda: lo que haces en un ejercicio hasta que cambias de ejercicio o de ajustes."
+      />
+      <ResetStats
+        onDone={() => {
+          setVersion((v) => v + 1)
+          setCleared(true)
+        }}
+      />
+      <p role="status" className="mb-3 text-[0.9rem] text-good empty:hidden">
+        {cleared ? 'Estadísticas borradas.' : ''}
+      </p>
+      <ProgressContent key={version} />
     </>
   )
 }

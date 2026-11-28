@@ -14,6 +14,7 @@ import type {
   TrainingAttempt,
   TrainingMode,
   TrainingProgress,
+  BalanceSeries,
   TrainingSession,
   TrainingSettings,
   User,
@@ -105,5 +106,9 @@ export const api = {
   progress: {
     /** Aciertos y tiempos de los ejercicios de Entrenar, con sus 10 últimas tandas. */
     training: () => get<TrainingProgress>('/progress/training/'),
+    /** Resultado acumulado mano a mano desde la última recarga de saldo. */
+    balance: () => get<BalanceSeries>('/progress/balance/'),
+    /** Borra las tandas de Entrenar y el historial de la mesa (el saldo y las reglas se quedan). */
+    reset: () => post<void>('/progress/reset/'),
   },
 }

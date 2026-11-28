@@ -1,8 +1,8 @@
 import { vi } from 'vitest'
-import type { HiLoCount, RoundState, TableRules, TrainingProgress } from '../api/types'
+import type { BalanceSeries, HiLoCount, RoundState, TableRules, TrainingProgress } from '../api/types'
 import { academyFixture, type FakeLesson, type FakeLevel } from './academyData'
 import { defaultRules, freshCount } from './gameData'
-import { emptyProgress } from './progressData'
+import { emptyBalance, emptyProgress } from './progressData'
 
 /** Respuesta guionizada de la mesa: el estado de la ronda o un error de la API. */
 export type FakeReply = RoundState | { status: number; body: unknown }
@@ -106,6 +106,10 @@ export function createFakeBackend(
     training?: FakeTraining
     /** Estadísticas de /api/progress/training/ o un error de la API. Por defecto, las de un usuario sin datos. */
     progress?: TrainingProgress | { status: number; body: unknown }
+    /** Serie de /api/progress/balance/ o un error de la API. Por defecto, sin manos ni recargas. */
+    balance?: BalanceSeries | { status: number; body: unknown }
+    /** Error de POST /api/progress/reset/. Sin él, el borrado sale bien y Progresar queda vacío. */
+    reset?: { status: number; body: unknown }
   } = {},
 ) {
   let nextId = 1
@@ -128,6 +132,8 @@ export function createFakeBackend(
       rules: { ...defaultRules, ...opts.game?.rules } as TableRules,
       round: opts.game?.round ?? null,
     },
+    /** Tras borrar las estadísticas, Progresar responde como a un usuario sin datos. */
+    statsReset: false,
     training: {
       sessions: [] as { id: number; mode: string; settings: unknown; finished: boolean; attempts: number }[],
     },
@@ -222,8 +228,13 @@ export function createFakeBackend(
     }
     if (method === 'GET' && path === '/api/progress/training/') {
       if (!state.current) return json(401, { detail: 'No autenticado.' })
-      const progress = opts.progress ?? emptyProgress()
+      const progress = (!state.statsReset && opts.progress) || emptyProgress()
       return 'status' in progress ? json(progress.status, progress.body) : json(200, progress)
+    }
+    if (method === 'GET' && path === '/api/progress/balance/') {
+      if (!state.current) return json(401, { detail: 'No autenticado.' })
+      const balance = (!state.statsReset && opts.balance) || emptyBalance()
+      return 'status' in balance && 'body' in balance ? json(balance.status, balance.body) : json(200, balance)
     }
 
     if (method === 'POST' && headers.get('X-CSRFToken') !== CSRF_TOKEN) {
@@ -234,6 +245,12 @@ export function createFakeBackend(
       if (!state.current) return json(401, { detail: 'No autenticado.' })
       const res = handleGame(method, path, body)
       if (res) return res
+    }
+    if (method === 'POST' && path === '/api/progress/reset/') {
+      if (!state.current) return json(401, { detail: 'No autenticado.' })
+      if (opts.reset) return json(opts.reset.status, opts.reset.body)
+      state.statsReset = true
+      return new Response(null, { status: 204 })
     }
     if (path.startsWith('/api/training/')) {
       if (!state.current) return json(401, { detail: 'No autenticado.' })

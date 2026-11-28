@@ -1,9 +1,11 @@
 import type {
   RunningCountSettings,
   StrategySettings,
+  SurrenderMode,
   TrainingMode,
   TrueCountSettings,
 } from '../../api/types'
+import { SURRENDER_NAMES } from '../play/format'
 import type { DrillSettings } from './settings'
 import { SPEED_LEVELS, speedInterval, speedLabel } from './speeds'
 
@@ -112,9 +114,9 @@ export function SettingsPanel({
           />
           <Select
             label="Rendición"
-            value={String(bs.surrender)}
-            options={yesNo('Temprana')}
-            onChange={(v) => setBs({ surrender: v === 'true' })}
+            value={bs.surrender}
+            options={Object.entries(SURRENDER_NAMES)}
+            onChange={(v) => setBs({ surrender: v as SurrenderMode })}
           />
         </>
       )}

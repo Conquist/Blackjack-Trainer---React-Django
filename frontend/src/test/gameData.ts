@@ -6,7 +6,7 @@ export const defaultRules: TableRules = {
   dealer_hits_soft_17: false,
   blackjack_payout: '3:2',
   double_after_split: true,
-  surrender: true,
+  surrender: 'early',
   insurance: true,
   max_splits: 3,
   penetration: 0.75,

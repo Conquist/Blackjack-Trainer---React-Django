@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
 import type { ChartScale } from './scales'
+import { useWidth } from './useWidth'
 
 export interface ChartPoint {
   value: number
@@ -9,9 +9,6 @@ export interface ChartPoint {
   title: string
 }
 
-/** Ancho si aún no se ha medido (y en los tests, sin ResizeObserver). */
-const DEFAULT_WIDTH = 520
-const MIN_WIDTH = 260
 const H = 220
 const L = 48
 const R = 20
@@ -19,20 +16,6 @@ const T = 26
 const B = 30
 /** Separación mínima entre dos fechas del eje para que no se monten. */
 const DATE_GAP = 46
-
-/** Ancho real del <svg>: así los textos miden siempre 11 px, también en el móvil. */
-function useWidth() {
-  const ref = useRef<SVGSVGElement>(null)
-  const [width, setWidth] = useState(DEFAULT_WIDTH)
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(MIN_WIDTH, Math.round(entry.contentRect.width))))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, width] as const
-}
 
 /** Gráfica de línea de la maqueta: un punto por tanda y el último resaltado con su valor. */
 export function SessionChart({ points, label, scale }: { points: ChartPoint[]; label: string; scale: ChartScale }) {

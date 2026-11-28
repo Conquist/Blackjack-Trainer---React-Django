@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { RulesPayload, TableRules } from '../../api/types'
+import type { RulesPayload, SurrenderMode, TableRules } from '../../api/types'
 import { rulesRows } from './format'
 
 const field = 'mt-1 w-full rounded-card border border-line bg-bg px-3 py-2'
@@ -64,10 +64,17 @@ function RulesForm({
           <option value="6:5">6:5</option>
         </select>
       </label>
+      <label>
+        <span className="text-muted">Rendición</span>
+        <select className={field} value={surrender} onChange={(e) => setSurrender(e.target.value as SurrenderMode)}>
+          <option value="none">Sin rendición</option>
+          <option value="early">Rendición temprana</option>
+          <option value="late">Rendición tardía</option>
+        </select>
+      </label>
       {(
         [
           ['Doblar tras dividir', das, setDas],
-          ['Rendición temprana', surrender, setSurrender],
           ['Seguro', insurance, setInsurance],
         ] as const
       ).map(([label, value, set]) => (

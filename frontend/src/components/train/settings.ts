@@ -5,7 +5,7 @@ import { speedInterval } from './speeds'
 export const DEFAULT_SETTINGS = {
   running_count: { cards: 12, speed_ms: speedInterval('medium') } as RunningCountSettings,
   true_count: { decks: 6 } as TrueCountSettings,
-  basic_strategy: { decks: 6, dealer_hits_soft_17: false, double_after_split: true, surrender: true } as StrategySettings,
+  basic_strategy: { decks: 6, dealer_hits_soft_17: false, double_after_split: true, surrender: 'early' } as StrategySettings,
 }
 
 export type DrillSettings = typeof DEFAULT_SETTINGS

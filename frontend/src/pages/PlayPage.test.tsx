@@ -47,7 +47,7 @@ describe('Pantalla Jugar (mesa)', () => {
 
   it('refleja otras reglas en el panel y en el tapete', async () => {
     await openTable({
-      rules: { dealer_hits_soft_17: true, blackjack_payout: '6:5', surrender: false, double_after_split: false },
+      rules: { dealer_hits_soft_17: true, blackjack_payout: '6:5', surrender: 'none', double_after_split: false },
     })
 
     expect(rule('Banca con soft 17')).toBe('Pide (H17)')
@@ -258,7 +258,7 @@ describe('Pantalla Jugar (mesa)', () => {
     await user.selectOptions(screen.getByLabelText('Barajas'), '2')
     await user.selectOptions(screen.getByLabelText('Pago del blackjack'), '6:5')
     await user.selectOptions(screen.getByLabelText('La banca con soft 17'), 'Pide (H17)')
-    await user.click(screen.getByLabelText('Rendición temprana'))
+    await user.selectOptions(screen.getByLabelText('Rendición'), 'Sin rendición')
     await user.click(button('Guardar reglas'))
 
     await waitFor(() => expect(rule('Barajas')).toBe('2'))
@@ -266,12 +266,60 @@ describe('Pantalla Jugar (mesa)', () => {
       decks: 2,
       blackjack_payout: '6:5',
       dealer_hits_soft_17: true,
-      surrender: false,
+      surrender: 'none',
       double_after_split: true,
     })
     expect(rule('Pago blackjack')).toBe('6:5')
     expect(rule('Rendición')).toBe('No')
     expect(screen.getByText('Blackjack paga 6 a 5 · La banca pide con 17 blando')).toBeInTheDocument()
+  })
+
+  it('el selector de reglas ofrece los tres modos de rendición', async () => {
+    const user = userEvent.setup()
+    const backend = await openTable()
+
+    await user.click(button('Cambiar reglas'))
+    const select = screen.getByLabelText('Rendición')
+    expect(select).toHaveDisplayValue('Rendición temprana')
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Sin rendición',
+      'Rendición temprana',
+      'Rendición tardía',
+    ])
+    await user.selectOptions(select, 'Rendición tardía')
+    await user.click(button('Guardar reglas'))
+
+    await waitFor(() => expect(rule('Rendición')).toBe('Tardía'))
+    expect(backend.requestsTo('/api/game/sessions/')[0].body).toMatchObject({ surrender: 'late' })
+  })
+
+  it('el selector parte del modo guardado en la partida', async () => {
+    const user = userEvent.setup()
+    await openTable({ rules: { surrender: 'late' } })
+
+    expect(rule('Rendición')).toBe('Tardía')
+    await user.click(button('Cambiar reglas'))
+    expect(screen.getByLabelText('Rendición')).toHaveDisplayValue('Rendición tardía')
+  })
+
+  it('sin rendición el botón Rendirse no aparece', async () => {
+    const user = userEvent.setup()
+    await openTable({ rules: { surrender: 'none' }, deal: () => roundState({ legal_actions: ['hit', 'stand', 'double'] }) })
+
+    expect(screen.queryByRole('button', { name: 'Rendirse' })).not.toBeInTheDocument()
+    await deal(user, 25)
+    await screen.findByText(/Elige una acción/)
+    expect(screen.queryByRole('button', { name: 'Rendirse' })).not.toBeInTheDocument()
+    for (const name of ['Pedir', 'Plantarse', 'Doblar']) expect(button(name)).toBeEnabled()
+  })
+
+  it('con rendición tardía el botón Rendirse sí aparece', async () => {
+    const user = userEvent.setup()
+    await openTable({ rules: { surrender: 'late' }, deal: () => roundState() })
+
+    await deal(user, 25)
+    await screen.findByText(/Elige una acción/)
+    expect(button('Rendirse')).toBeEnabled()
   })
 
   it('no deja cambiar las reglas a mitad de ronda', async () => {

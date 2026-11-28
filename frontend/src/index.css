@@ -55,3 +55,4 @@
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-card px-4 py-2 font-semibold transition-colors; }
 @utility btn-primary { @apply btn bg-felt text-on-accent hover:brightness-110; }
 @utility btn-ghost { @apply btn bg-surface-2 text-ink hover:bg-line; }
+@utility btn-danger { @apply btn bg-bad text-bg hover:brightness-110; }

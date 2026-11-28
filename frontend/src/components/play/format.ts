@@ -1,4 +1,4 @@
-import type { Decision, GameAction, HiLoCount, RoundState, TableRules } from '../../api/types'
+import type { Decision, GameAction, HiLoCount, RoundState, SurrenderMode, TableRules } from '../../api/types'
 import type { Suit } from '../Card'
 
 const SUITS: Record<string, Suit> = { S: '♠', H: '♥', D: '♦', C: '♣' }
@@ -47,12 +47,15 @@ export function arcText(rules: TableRules): string {
   return `Blackjack paga ${payout} · ${dealer}`
 }
 
+/** Cómo se llama cada modo de rendición en el panel de reglas y en los ajustes de Entrenar. */
+export const SURRENDER_NAMES: Record<SurrenderMode, string> = { none: 'No', early: 'Temprana', late: 'Tardía' }
+
 export function rulesRows(r: TableRules): [string, string][] {
   return [
     ['Barajas', String(r.decks)],
     ['Banca con soft 17', r.dealer_hits_soft_17 ? 'Pide (H17)' : 'Se planta (S17)'],
     ['Doblar tras dividir', r.double_after_split ? 'Sí (DAS)' : 'No'],
-    ['Rendición', r.surrender ? 'Temprana' : 'No'],
+    ['Rendición', SURRENDER_NAMES[r.surrender]],
     ['Seguro', r.insurance ? 'Sí' : 'No'],
     ['Pago blackjack', r.blackjack_payout],
     ['Penetración', `${Math.round(r.penetration * 100)}%`],

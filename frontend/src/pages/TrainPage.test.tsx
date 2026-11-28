@@ -270,7 +270,7 @@ describe('Pantalla Entrenar', () => {
       expect(sessions(backend)).toEqual([
         {
           mode: 'basic_strategy',
-          settings: { decks: 6, dealer_hits_soft_17: false, double_after_split: true, surrender: true },
+          settings: { decks: 6, dealer_hits_soft_17: false, double_after_split: true, surrender: 'early' },
         },
       ])
       const [sent] = attempts(backend)
@@ -311,10 +311,35 @@ describe('Pantalla Entrenar', () => {
       expect(sessions(backend)).toEqual([
         {
           mode: 'basic_strategy',
-          settings: { decks: 1, dealer_hits_soft_17: true, double_after_split: false, surrender: false },
+          settings: { decks: 1, dealer_hits_soft_17: true, double_after_split: false, surrender: 'none' },
         },
       ])
       expect(attempts(backend).map((a) => a.answer)).toEqual(['split', 'stand'])
+    })
+
+    it('con rendición tardía se puede rendir y la tanda guarda el modo', async () => {
+      next.strategy.push({ cards: ['10C', '4D'], dealer_upcard: 'KS' })
+      const backend = await openTrain({ grade: grades({ expected_answer: 'hit', is_correct: false }) })
+      const user = setupUser()
+
+      await user.click(mode('Estrategia básica'))
+      const select = screen.getByLabelText('Rendición')
+      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['No', 'Temprana', 'Tardía'])
+      await user.selectOptions(select, 'Tardía')
+
+      await user.click(button('Empezar'))
+      expect(actions()).toEqual(['Pedir', 'Plantarse', 'Doblar', 'Rendirse'])
+      await user.click(button('Rendirse'))
+      expect(
+        await within(stage()).findByText('✗ Con 14 duro contra un 10, la estrategia básica dice pedir. Has elegido rendirse.'),
+      ).toBeInTheDocument()
+
+      expect(sessions(backend)).toEqual([
+        {
+          mode: 'basic_strategy',
+          settings: { decks: 6, dealer_hits_soft_17: false, double_after_split: true, surrender: 'late' },
+        },
+      ])
     })
   })
 })
