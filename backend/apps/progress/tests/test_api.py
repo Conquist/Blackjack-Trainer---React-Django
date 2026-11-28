@@ -1,7 +1,9 @@
 """Progresar: estadísticas de los ejercicios de Entrenar.
 
 Se calculan al vuelo desde las sesiones (tandas) y los intentos guardados:
-- Running Count: % de aciertos en cada velocidad (lenta: 900 ms o más; media: 550-899; rápida: menos de 550).
+- Running Count: % de aciertos en cada velocidad de Entrenar (1,6 s, 1,2 s y 0,7 s). Cada tanda cuenta en la
+  más cercana a su `speed_ms` (justo en medio, en la más lenta): lenta, 1.400 ms o más; media, 950-1.399;
+  rápida, menos de 950.
 - True Count: tiempo medio de respuesta de todos los intentos.
 - Estrategia básica: % de aciertos.
 - Las 10 últimas tandas con intentos de cada ejercicio, de la más antigua a la más reciente, para la gráfica.
@@ -21,7 +23,7 @@ URL = "/api/progress/training/"
 OK, KO = True, False
 BASE = timezone.make_aware(dt.datetime(2026, 11, 1, 12, 0))
 SETTINGS = {
-    "running_count": {"cards": 12, "speed_ms": 700},
+    "running_count": {"cards": 12, "speed_ms": 1200},
     "true_count": {"decks": 6},
     "basic_strategy": {"decks": 6, "dealer_hits_soft_17": False, "double_after_split": True, "surrender": True},
 }
@@ -101,10 +103,10 @@ class TestUsuarioSinDatos:
 
 class TestRunningCount:
     def test_precision_media_en_cada_velocidad(self, client, user):
-        tanda(user, "running_count", [OK, OK, OK, KO], speed_ms=1100)  # lenta: 3 de 4
-        tanda(user, "running_count", [OK, OK, OK], speed_ms=700)
-        tanda(user, "running_count", [OK, KO, KO], speed_ms=700)  # media: 4 de 6 en dos tandas
-        tanda(user, "running_count", [OK, KO], speed_ms=400)  # rápida: 1 de 2
+        tanda(user, "running_count", [OK, OK, OK, KO], speed_ms=1600)  # lenta: 3 de 4
+        tanda(user, "running_count", [OK, OK, OK], speed_ms=1200)
+        tanda(user, "running_count", [OK, KO, KO], speed_ms=1200)  # media: 4 de 6 en dos tandas
+        tanda(user, "running_count", [OK, KO], speed_ms=700)  # rápida: 1 de 2
         data = progress(client)
 
         assert [s["speed"] for s in data["running_count"]["by_speed"]] == ["slow", "medium", "fast"]
@@ -118,7 +120,17 @@ class TestRunningCount:
 
     @pytest.mark.parametrize(
         "speed_ms, speed",
-        [(3000, "slow"), (900, "slow"), (899, "medium"), (550, "medium"), (549, "fast"), (200, "fast")],
+        [
+            (3000, "slow"),
+            (1600, "slow"),
+            (1400, "slow"),
+            (1399, "medium"),
+            (1200, "medium"),
+            (950, "medium"),
+            (949, "fast"),
+            (700, "fast"),
+            (200, "fast"),
+        ],
     )
     def test_tramos_de_velocidad(self, client, user, speed_ms, speed):
         tanda(user, "running_count", [OK], speed_ms=speed_ms)
@@ -129,7 +141,7 @@ class TestRunningCount:
         assert data["running_count"]["recent_sessions"][0]["speed"] == speed
 
     def test_una_velocidad_sin_intentos_queda_vacia(self, client, user):
-        tanda(user, "running_count", [OK, KO], speed_ms=700)
+        tanda(user, "running_count", [OK, KO], speed_ms=1200)
         speeds = by_speed(progress(client))
         assert speeds["slow"] == {"speed": "slow", **no_stats()}
         assert speeds["fast"] == {"speed": "fast", **no_stats()}
@@ -138,7 +150,7 @@ class TestRunningCount:
     def test_solo_cuenta_los_intentos_de_running_count(self, client, user):
         tanda(user, "true_count", [OK, OK])
         tanda(user, "basic_strategy", [KO])
-        tanda(user, "running_count", [KO, OK, OK], speed_ms=1100)
+        tanda(user, "running_count", [KO, OK, OK], speed_ms=1600)
         data = progress(client)
         assert data["running_count"]["attempts"] == 3
         assert by_speed(data)["slow"]["accuracy"] == 66.7
@@ -209,7 +221,7 @@ class TestUltimasTandas:
         assert entry == {"id": session.id, "attempts": 4, "correct": 3, "accuracy": 75.0, "avg_response_ms": 3000}
 
     def test_las_de_running_count_llevan_su_velocidad(self, client, user):
-        session = tanda(user, "running_count", [OK, KO], ms=[4000, 5000], speed_ms=400)
+        session = tanda(user, "running_count", [OK, KO], ms=[4000, 5000], speed_ms=700)
         (entry,) = progress(client)["running_count"]["recent_sessions"]
         assert parse_datetime(entry.pop("started_at")) == session.started_at
         assert entry == {
@@ -219,7 +231,7 @@ class TestUltimasTandas:
             "accuracy": 50.0,
             "avg_response_ms": 4500,
             "speed": "fast",
-            "speed_ms": 400,
+            "speed_ms": 700,
         }
 
     def test_las_tandas_sin_intentos_no_ocupan_hueco(self, client, user):

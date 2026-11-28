@@ -55,13 +55,13 @@ class TestSesiones:
     def test_running_count_con_ajustes_por_defecto(self, client, user):
         data = start(client, "running_count")
         assert data["mode"] == "running_count"
-        assert data["settings"] == {"cards": 12, "speed_ms": 700}
+        assert data["settings"] == {"cards": 12, "speed_ms": 1200}
         assert data["started_at"]
         assert data["finished_at"] is None
         session = TrainingSession.objects.get(pk=data["id"])
         assert session.user == user
         assert session.mode == "running_count"
-        assert session.settings == {"cards": 12, "speed_ms": 700}
+        assert session.settings == {"cards": 12, "speed_ms": 1200}
 
     def test_true_count_con_ajustes_por_defecto(self, client):
         assert start(client, "true_count")["settings"] == {"decks": 6}

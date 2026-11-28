@@ -18,8 +18,8 @@ const progress: TrainingProgress = {
       { speed: 'fast', ...noStats },
     ],
     recent_sessions: [
-      { id: 1, started_at: '2026-11-25T12:00:00Z', attempts: 10, correct: 9, accuracy: 90, avg_response_ms: 5000, speed: 'slow', speed_ms: 1100 },
-      { id: 4, started_at: '2026-11-26T12:00:00Z', attempts: 6, correct: 4, accuracy: 66.7, avg_response_ms: 5500, speed: 'medium', speed_ms: 700 },
+      { id: 1, started_at: '2026-11-25T12:00:00Z', attempts: 10, correct: 9, accuracy: 90, avg_response_ms: 5000, speed: 'slow', speed_ms: 1600 },
+      { id: 4, started_at: '2026-11-26T12:00:00Z', attempts: 6, correct: 4, accuracy: 66.7, avg_response_ms: 5500, speed: 'medium', speed_ms: 1200 },
     ],
   },
   true_count: {
@@ -74,13 +74,13 @@ describe('Pantalla Progresar', () => {
     await openProgress()
     const rc = await section('Running Count')
 
-    expect(kpi(rc, 'Lenta · 1,1 s')).toHaveTextContent('90%')
-    expect(kpi(rc, 'Lenta · 1,1 s')).toHaveTextContent('9 de 10 aciertos')
-    expect(kpi(rc, 'Media · 0,7 s')).toHaveTextContent('67%')
-    expect(kpi(rc, 'Media · 0,7 s')).toHaveTextContent('4 de 6 aciertos')
+    expect(kpi(rc, 'Lenta · 1,6 s')).toHaveTextContent('90%')
+    expect(kpi(rc, 'Lenta · 1,6 s')).toHaveTextContent('9 de 10 aciertos')
+    expect(kpi(rc, 'Media · 1,2 s')).toHaveTextContent('67%')
+    expect(kpi(rc, 'Media · 1,2 s')).toHaveTextContent('4 de 6 aciertos')
     // Sin intentos a esa velocidad, ni porcentaje ni cero.
-    expect(kpi(rc, 'Rápida · 0,4 s')).toHaveTextContent('—')
-    expect(kpi(rc, 'Rápida · 0,4 s')).toHaveTextContent('Sin intentos')
+    expect(kpi(rc, 'Rápida · 0,7 s')).toHaveTextContent('—')
+    expect(kpi(rc, 'Rápida · 0,7 s')).toHaveTextContent('Sin intentos')
   })
 
   it('True Count: tiempo medio de respuesta', async () => {

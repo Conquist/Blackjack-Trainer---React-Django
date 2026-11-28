@@ -83,7 +83,7 @@ describe('Pantalla Entrenar', () => {
     expect(within(mode('True Count')).getByText('Conversión')).toBeInTheDocument()
 
     const settings = screen.getByRole('region', { name: 'Ajustes' })
-    expect(within(settings).getByLabelText('Velocidad')).toHaveDisplayValue('Media · 0,7 s')
+    expect(within(settings).getByLabelText('Velocidad')).toHaveDisplayValue('Media · 1,2 s')
     expect(within(settings).getByLabelText('Cartas')).toHaveDisplayValue('12')
     expect(within(stage()).getByText('Pulsa empezar · 12 cartas')).toBeInTheDocument()
     expect(button('Empezar')).toBeInTheDocument()
@@ -105,7 +105,7 @@ describe('Pantalla Entrenar', () => {
       for (let i = 0; i < 12; i++) {
         expect(within(stage()).getByText(`Carta ${i + 1} de 12`)).toBeInTheDocument()
         expect(ranks(stage())).toEqual([TWELVE[i].slice(0, -1)])
-        await wait(700)
+        await wait(1200)
       }
       expect(within(stage()).getByText('¿Cuál es el Running Count?')).toBeInTheDocument()
       expect(ranks(stage())).toEqual([])
@@ -114,7 +114,7 @@ describe('Pantalla Entrenar', () => {
       await user.type(screen.getByRole('textbox', { name: 'Tu Running Count' }), '+1{Enter}')
       expect(await within(stage()).findByText('✓ Correcto: +1')).toBeInTheDocument()
 
-      expect(sessions(backend)).toEqual([{ mode: 'running_count', settings: { cards: 12, speed_ms: 700 } }])
+      expect(sessions(backend)).toEqual([{ mode: 'running_count', settings: { cards: 12, speed_ms: 1200 } }])
       const [sent] = attempts(backend)
       expect(sent.prompt).toEqual({ cards: TWELVE })
       expect(sent.answer).toBe('+1')
@@ -132,14 +132,14 @@ describe('Pantalla Entrenar', () => {
       await user.selectOptions(screen.getByLabelText('Cartas'), '8')
       expect(within(stage()).getByText('Pulsa empezar · 8 cartas')).toBeInTheDocument()
       await user.click(button('Empezar'))
-      await wait(8 * 700)
+      await wait(8 * 1200)
       await user.type(screen.getByRole('textbox', { name: 'Tu Running Count' }), '3{Enter}')
       expect(await within(stage()).findByText('✗ Era +1. Secuencia: K 4 7 2 A 5 10 3')).toBeInTheDocument()
       expect(within(stage()).getByText('Esta sesión: 0 de 1 aciertos')).toBeInTheDocument()
 
       await user.click(button('Otra ronda'))
       expect(ranks(stage())).toEqual(['2'])
-      await wait(8 * 700)
+      await wait(8 * 1200)
       await user.type(screen.getByRole('textbox', { name: 'Tu Running Count' }), '5')
       await user.click(button('Comprobar'))
       expect(await within(stage()).findByText('✓ Correcto: +5')).toBeInTheDocument()
@@ -155,25 +155,25 @@ describe('Pantalla Entrenar', () => {
       const user = setupUser()
 
       await user.selectOptions(screen.getByLabelText('Cartas'), '8')
-      await user.selectOptions(screen.getByLabelText('Velocidad'), 'Rápida · 0,4 s')
+      await user.selectOptions(screen.getByLabelText('Velocidad'), 'Rápida · 0,7 s')
       await user.click(button('Empezar'))
       expect(within(stage()).getByText('Carta 1 de 8')).toBeInTheDocument()
-      await wait(400)
+      await wait(700)
       expect(within(stage()).getByText('Carta 2 de 8')).toBeInTheDocument()
-      await wait(7 * 400)
+      await wait(7 * 700)
       await user.type(screen.getByRole('textbox', { name: 'Tu Running Count' }), '1{Enter}')
       await within(stage()).findByText('✓ Correcto: +1')
 
       await user.selectOptions(screen.getByLabelText('Cartas'), '20')
       expect(within(stage()).getByText('Pulsa empezar · 20 cartas')).toBeInTheDocument()
       await user.click(button('Empezar'))
-      await wait(20 * 400)
+      await wait(20 * 700)
       await user.type(screen.getByRole('textbox', { name: 'Tu Running Count' }), '1{Enter}')
       await within(stage()).findByText('✓ Correcto: +1')
 
       expect(sessions(backend)).toEqual([
-        { mode: 'running_count', settings: { cards: 8, speed_ms: 400 } },
-        { mode: 'running_count', settings: { cards: 20, speed_ms: 400 } },
+        { mode: 'running_count', settings: { cards: 8, speed_ms: 700 } },
+        { mode: 'running_count', settings: { cards: 20, speed_ms: 700 } },
       ])
       expect(attempts(backend, 2).map((a) => a.prompt)).toEqual([{ cards: TWENTY }])
     })
@@ -185,7 +185,7 @@ describe('Pantalla Entrenar', () => {
 
       await user.selectOptions(screen.getByLabelText('Cartas'), '8')
       await user.click(button('Empezar'))
-      await wait(8 * 700)
+      await wait(8 * 1200)
       await user.type(screen.getByRole('textbox', { name: 'Tu Running Count' }), 'dos{Enter}')
 
       expect(await within(stage()).findByRole('alert')).toHaveTextContent('Escribe un número entero.')
@@ -199,7 +199,7 @@ describe('Pantalla Entrenar', () => {
 
       await user.selectOptions(screen.getByLabelText('Cartas'), '8')
       await user.click(button('Empezar'))
-      await wait(8 * 700)
+      await wait(8 * 1200)
       await user.type(screen.getByRole('textbox', { name: 'Tu Running Count' }), '1{Enter}')
 
       expect(await within(stage()).findByRole('alert')).toHaveTextContent('Esta sesión ya ha terminado: empieza otra.')
