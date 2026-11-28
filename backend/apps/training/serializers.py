@@ -7,7 +7,7 @@ encaja con la sesión y se calcula la respuesta correcta con `drills` (nunca se 
 from rest_framework import serializers
 
 from apps.game.engine.cards import card_value, hand_total, is_blackjack, is_pair, is_soft, rank_of
-from apps.game.rules import DEFAULT_RULES, TableRules
+from apps.game.rules import DEFAULT_RULES, SURRENDER_MODES, TableRules
 
 from . import drills
 from .models import TrainingAttempt, TrainingMode, TrainingSession
@@ -35,7 +35,7 @@ class StrategySettings(serializers.Serializer):
     decks = serializers.IntegerField(min_value=1, max_value=8, default=DEFAULT_RULES.decks)
     dealer_hits_soft_17 = serializers.BooleanField(default=DEFAULT_RULES.dealer_hits_soft_17)
     double_after_split = serializers.BooleanField(default=DEFAULT_RULES.double_after_split)
-    surrender = serializers.BooleanField(default=DEFAULT_RULES.surrender)
+    surrender = serializers.ChoiceField(choices=SURRENDER_MODES, default=DEFAULT_RULES.surrender)
 
 
 SETTINGS = {

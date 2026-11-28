@@ -10,10 +10,10 @@ qué pasa si la jugada no se puede hacer:
     Rpn rendirse si no hay DAS (si no, dividir)
 
 Las tablas son de rendición tardía. La temprana (antes de que la banca mire contra un 10 o un
-As) añade sus propios casos, en `_early_surrender`.
+As) añade sus propios casos, en `_early_surrender`. Sin rendición, las R valen su segunda opción.
 """
 
-from ..rules import TableRules
+from ..rules import SURRENDER_EARLY, SURRENDER_NONE, TableRules
 from .cards import card_value, hand_total, is_pair, is_soft
 from .round import INSURANCE, SETTLED, Round
 
@@ -246,18 +246,20 @@ def correct_action(cards, dealer_upcard: str, rules: TableRules, legal, early: b
 
 
 def _early(rnd: Round) -> bool:
-    return rnd.phase == INSURANCE or rnd.peek_pending
+    """La banca aún no ha mirado y la mesa tiene rendición temprana."""
+    return rnd.rules.surrender == SURRENDER_EARLY and (rnd.phase == INSURANCE or rnd.peek_pending)
 
 
 def _hand_legal(rnd: Round) -> list[str]:
-    """Jugadas de la mano. Durante el seguro, las que tendrá en cuanto se decida."""
+    """Jugadas de la mano. Durante el seguro, las que tendrá en cuanto se decida (con rendición
+    tardía, también rendirse si la banca no tiene blackjack)."""
     if rnd.phase != INSURANCE:
         return rnd.legal_actions()
     hand = rnd.hands[0]
     legal = ["hit", "stand", "double"]
     if is_pair(hand.cards) and len(rnd.hands) <= rnd.rules.max_splits:
         legal.append("split")
-    if "surrender" in rnd.legal_actions():
+    if rnd.rules.surrender != SURRENDER_NONE and rnd.hand_can_surrender():
         legal.append("surrender")
     return legal
 
@@ -270,8 +272,9 @@ def hand_action(rnd: Round) -> str | None:
 
 
 def basic_strategy(rnd: Round) -> str | None:
-    """Lo que dice la estrategia básica ahora: durante el seguro, no tomarlo (o rendirse)."""
+    """Lo que dice la estrategia básica ahora: durante el seguro, no tomarlo (o rendirse si ya se
+    puede: con rendición tardía hay que esperar a que la banca mire)."""
     action = hand_action(rnd)
     if rnd.phase == INSURANCE:
-        return "surrender" if action == "surrender" else "no_insurance"
+        return "surrender" if action == "surrender" and "surrender" in rnd.legal_actions() else "no_insurance"
     return action

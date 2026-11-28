@@ -3,15 +3,22 @@
 Fases: `insurance` (la banca muestra un As y se ofrece el seguro), `player` (decide el jugador,
 mano a mano) y `settled` (liquidada). La banca juega sola entre `player` y `settled`.
 
-La rendición es temprana: con un 10 o un As visibles puedes rendirte antes de que la banca
-mire la carta oculta. Si eliges otra jugada, la banca mira primero y, con blackjack, la ronda
-termina sin aplicar tu jugada (solo pierdes la apuesta original).
+La rendición depende de las reglas (`TableRules.surrender`):
+
+- Temprana: con un 10 o un As visibles puedes rendirte antes de que la banca mire la carta
+  oculta. Si eliges otra jugada, la banca mira primero y, con blackjack, la ronda termina sin
+  aplicar tu jugada (solo pierdes la apuesta original).
+- Tardía: la banca mira al repartir (o tras el seguro) y solo después se puede rendir; con su
+  blackjack la ronda ya ha terminado y pierdes la apuesta entera.
+- Sin rendición: nunca.
+
+En ningún caso se rinde tras pedir, doblar o dividir: solo con las dos primeras cartas.
 """
 
 from dataclasses import dataclass
 from decimal import Decimal
 
-from ..rules import TableRules
+from ..rules import SURRENDER_EARLY, SURRENDER_LATE, TableRules
 from .cards import card_value, hand_total, is_blackjack, is_pair, is_soft, rank_of
 from .shoe import Shoe
 
@@ -117,7 +124,7 @@ class Round:
         up = card_value(d1)
         if up == 11 and self.rules.insurance:
             self.phase = INSURANCE
-        elif up >= 10 and self._can_surrender():
+        elif up >= 10 and self.rules.surrender == SURRENDER_EARLY and self._can_surrender():
             self.peek_pending = True  # la banca mira cuando decidas algo que no sea rendirte
         else:
             self._peek()
@@ -142,16 +149,20 @@ class Round:
 
     # --- Acciones ---
 
-    def _can_surrender(self) -> bool:
+    def hand_can_surrender(self) -> bool:
+        """La mano sigue como al repartir: dos cartas, sin dividir y sin blackjack."""
         hand = self.hands[0]
-        return (
-            self.rules.surrender
-            and self.phase in (INSURANCE, PLAYER)
-            and len(self.hands) == 1
-            and not hand.split
-            and len(hand.cards) == 2
-            and not hand.is_blackjack
-        )
+        return len(self.hands) == 1 and not hand.split and len(hand.cards) == 2 and not hand.is_blackjack
+
+    def _can_surrender(self) -> bool:
+        mode = self.rules.surrender
+        if mode == SURRENDER_EARLY:
+            timing = self.phase in (INSURANCE, PLAYER)
+        elif mode == SURRENDER_LATE:
+            timing = self.phase == PLAYER and not self.peek_pending  # la banca ya ha mirado
+        else:
+            timing = False
+        return timing and self.hand_can_surrender()
 
     @property
     def active_hand(self) -> PlayerHand | None:

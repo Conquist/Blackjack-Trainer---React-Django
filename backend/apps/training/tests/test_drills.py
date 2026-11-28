@@ -22,7 +22,7 @@ from apps.training.drills import (
 )
 
 
-def rules(decks=6, h17=False, das=True, surrender=True):
+def rules(decks=6, h17=False, das=True, surrender="early"):
     return TableRules(decks=decks, dealer_hits_soft_17=h17, double_after_split=das, surrender=surrender)
 
 
@@ -195,12 +195,12 @@ class TestLasReglasCuentan:
 
     def test_sin_rendicion_16_contra_10_se_pide(self):
         assert strategy_answer(["10C", "6D"], "KS", rules()) == "surrender"
-        assert strategy_answer(["10C", "6D"], "KS", rules(surrender=False)) == "hit"
+        assert strategy_answer(["10C", "6D"], "KS", rules(surrender="none")) == "hit"
 
     def test_rendicion_temprana_15_contra_as(self):
         # Antes de que la banca mire, 15 contra As se rinde (la tabla tardía con S17 diría pedir).
         assert strategy_answer(["10C", "5D"], "AS", rules()) == "surrender"
-        assert strategy_answer(["10C", "5D"], "AS", rules(surrender=False)) == "hit"
+        assert strategy_answer(["10C", "5D"], "AS", rules(surrender="none")) == "hit"
 
     def test_una_baraja_dobla_9_contra_2(self):
         assert strategy_answer(["4C", "5D"], "2S", rules()) == "hit"
@@ -223,4 +223,4 @@ class TestJugadasPosibles:
         assert "split" in strategy_actions(["10C", "KD"], rules())
 
     def test_sin_rendicion_no_hay_rendirse(self):
-        assert set(strategy_actions(["10C", "6D"], rules(surrender=False))) == {"hit", "stand", "double"}
+        assert set(strategy_actions(["10C", "6D"], rules(surrender="none"))) == {"hit", "stand", "double"}

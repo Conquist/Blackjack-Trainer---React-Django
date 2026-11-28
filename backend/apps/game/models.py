@@ -10,7 +10,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 
-from .rules import DEFAULT_RULES
+from .rules import DEFAULT_RULES, SURRENDER_LABELS, SURRENDER_MODES
 
 BLACKJACK_PAYOUTS = ["3:2", "6:5"]
 
@@ -57,7 +57,12 @@ class GameSession(models.Model):
     double_after_split = models.BooleanField(
         "doblar tras dividir", default=DEFAULT_RULES.double_after_split
     )
-    surrender = models.BooleanField("rendición", default=DEFAULT_RULES.surrender)
+    surrender = models.CharField(
+        "rendición",
+        max_length=5,
+        choices=list(SURRENDER_LABELS.items()),
+        default=DEFAULT_RULES.surrender,
+    )
     insurance = models.BooleanField("seguro", default=DEFAULT_RULES.insurance)
     max_splits = models.PositiveSmallIntegerField(
         "máximo de divisiones", default=DEFAULT_RULES.max_splits
@@ -87,6 +92,9 @@ class GameSession(models.Model):
             ),
             models.CheckConstraint(
                 condition=Q(max_splits__lte=4), name="game_session_max_splits_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(surrender__in=SURRENDER_MODES), name="game_session_surrender_valid"
             ),
             models.CheckConstraint(condition=Q(min_bet__gte=1), name="game_session_min_bet_positive"),
             models.CheckConstraint(

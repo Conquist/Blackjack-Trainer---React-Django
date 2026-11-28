@@ -77,7 +77,7 @@ class TestPartida:
         assert data["round"] is None
         assert data["rules"]["decks"] == 6
         assert data["rules"]["blackjack_payout"] == "3:2"
-        assert data["rules"]["surrender"] is True
+        assert data["rules"]["surrender"] == "early"
         assert data["rules"]["dealer_hits_soft_17"] is False
         assert GameSession.objects.filter(user=user).count() == 1
         assert client.get(CURRENT).json()["id"] == data["id"]
@@ -85,13 +85,13 @@ class TestPartida:
     def test_nueva_partida_con_reglas_propias_cierra_la_anterior(self, client, user, session_id):
         r = client.post(
             SESSIONS,
-            {"decks": 2, "dealer_hits_soft_17": True, "blackjack_payout": "6:5", "surrender": False},
+            {"decks": 2, "dealer_hits_soft_17": True, "blackjack_payout": "6:5", "surrender": "none"},
             format="json",
         )
         assert r.status_code == 201
         rules = r.json()["rules"]
         assert (rules["decks"], rules["dealer_hits_soft_17"]) == (2, True)
-        assert (rules["blackjack_payout"], rules["surrender"]) == ("6:5", False)
+        assert (rules["blackjack_payout"], rules["surrender"]) == ("6:5", "none")
         assert rules["double_after_split"] is True  # lo no indicado, por defecto
         assert GameSession.objects.get(pk=session_id).ended_at is not None
         assert client.get(CURRENT).json()["id"] == r.json()["id"]

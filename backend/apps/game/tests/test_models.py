@@ -62,10 +62,10 @@ class TestGameSession:
 
     def test_rendicion_activada_por_defecto_pero_configurable(self, session, user):
         session.refresh_from_db()
-        assert session.surrender is True
-        other = GameSession.objects.create(user=user, surrender=False)
+        assert session.surrender == "early"
+        other = GameSession.objects.create(user=user, surrender="none")
         other.refresh_from_db()
-        assert other.surrender is False
+        assert other.surrender == "none"
 
     def test_estado_inicial(self, session):
         session.refresh_from_db()

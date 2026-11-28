@@ -344,6 +344,42 @@ ALTER TABLE "new__game_gamesession" RENAME TO "game_gamesession";
 CREATE INDEX "game_gamesession_user_id_83790ca1" ON "game_gamesession" ("user_id");
 COMMIT;
 
+-- game.0003_surrender_modes
+BEGIN;
+--
+-- Add field surrender_mode to gamesession
+--
+CREATE TABLE "new__game_gamesession" ("id" integer NOT NULL PRIMARY KEY AUTOINCREMENT, "surrender_mode" varchar(5) NOT NULL, "decks" smallint unsigned NOT NULL CHECK ("decks" >= 0), "dealer_hits_soft_17" bool NOT NULL, "blackjack_payout" varchar(3) NOT NULL, "double_after_split" bool NOT NULL, "surrender" bool NOT NULL, "insurance" bool NOT NULL, "max_splits" smallint unsigned NOT NULL CHECK ("max_splits" >= 0), "penetration" real NOT NULL, "min_bet" integer unsigned NOT NULL CHECK ("min_bet" >= 0), "max_bet" integer unsigned NOT NULL CHECK ("max_bet" >= 0), "shoe" text NOT NULL CHECK ((JSON_VALID("shoe") OR "shoe" IS NULL)), "started_at" datetime NOT NULL, "ended_at" datetime NULL, "user_id" bigint NOT NULL REFERENCES "users_user" ("id") DEFERRABLE INITIALLY DEFERRED, CONSTRAINT "game_session_decks_range" CHECK (("decks" >= 1 AND "decks" <= 8)), CONSTRAINT "game_session_penetration_range" CHECK (("penetration" >= 0.5 AND "penetration" <= 0.9)), CONSTRAINT "game_session_payout_valid" CHECK ("blackjack_payout" IN ('3:2', '6:5')), CONSTRAINT "game_session_max_splits_range" CHECK ("max_splits" <= 4), CONSTRAINT "game_session_min_bet_positive" CHECK ("min_bet" >= 1), CONSTRAINT "game_session_max_bet_gte_min" CHECK ("max_bet" >= ("min_bet")));
+INSERT INTO "new__game_gamesession" ("id", "decks", "dealer_hits_soft_17", "blackjack_payout", "double_after_split", "surrender", "insurance", "max_splits", "penetration", "min_bet", "max_bet", "shoe", "started_at", "ended_at", "user_id", "surrender_mode") SELECT "id", "decks", "dealer_hits_soft_17", "blackjack_payout", "double_after_split", "surrender", "insurance", "max_splits", "penetration", "min_bet", "max_bet", "shoe", "started_at", "ended_at", "user_id", 'early' FROM "game_gamesession";
+DROP TABLE "game_gamesession";
+ALTER TABLE "new__game_gamesession" RENAME TO "game_gamesession";
+CREATE INDEX "game_gamesession_user_id_83790ca1" ON "game_gamesession" ("user_id");
+--
+-- Raw Python operation
+--
+-- THIS OPERATION CANNOT BE WRITTEN AS SQL
+--
+-- Remove field surrender from gamesession
+--
+ALTER TABLE "game_gamesession" DROP COLUMN "surrender";
+--
+-- Rename field surrender_mode on gamesession to surrender
+--
+ALTER TABLE "game_gamesession" RENAME COLUMN "surrender_mode" TO "surrender";
+--
+-- Alter field surrender on gamesession
+--
+-- (no-op)
+--
+-- Create constraint game_session_surrender_valid on model gamesession
+--
+CREATE TABLE "new__game_gamesession" ("id" integer NOT NULL PRIMARY KEY AUTOINCREMENT, "decks" smallint unsigned NOT NULL CHECK ("decks" >= 0), "dealer_hits_soft_17" bool NOT NULL, "blackjack_payout" varchar(3) NOT NULL, "double_after_split" bool NOT NULL, "insurance" bool NOT NULL, "max_splits" smallint unsigned NOT NULL CHECK ("max_splits" >= 0), "penetration" real NOT NULL, "min_bet" integer unsigned NOT NULL CHECK ("min_bet" >= 0), "max_bet" integer unsigned NOT NULL CHECK ("max_bet" >= 0), "shoe" text NOT NULL CHECK ((JSON_VALID("shoe") OR "shoe" IS NULL)), "started_at" datetime NOT NULL, "ended_at" datetime NULL, "user_id" bigint NOT NULL REFERENCES "users_user" ("id") DEFERRABLE INITIALLY DEFERRED, "surrender" varchar(5) NOT NULL, CONSTRAINT "game_session_decks_range" CHECK (("decks" >= 1 AND "decks" <= 8)), CONSTRAINT "game_session_penetration_range" CHECK (("penetration" >= 0.5 AND "penetration" <= 0.9)), CONSTRAINT "game_session_payout_valid" CHECK ("blackjack_payout" IN ('3:2', '6:5')), CONSTRAINT "game_session_max_splits_range" CHECK ("max_splits" <= 4), CONSTRAINT "game_session_min_bet_positive" CHECK ("min_bet" >= 1), CONSTRAINT "game_session_max_bet_gte_min" CHECK ("max_bet" >= ("min_bet")), CONSTRAINT "game_session_surrender_valid" CHECK ("surrender" IN ('none', 'early', 'late')));
+INSERT INTO "new__game_gamesession" ("id", "decks", "dealer_hits_soft_17", "blackjack_payout", "double_after_split", "insurance", "max_splits", "penetration", "min_bet", "max_bet", "shoe", "started_at", "ended_at", "user_id", "surrender") SELECT "id", "decks", "dealer_hits_soft_17", "blackjack_payout", "double_after_split", "insurance", "max_splits", "penetration", "min_bet", "max_bet", "shoe", "started_at", "ended_at", "user_id", "surrender" FROM "game_gamesession";
+DROP TABLE "game_gamesession";
+ALTER TABLE "new__game_gamesession" RENAME TO "game_gamesession";
+CREATE INDEX "game_gamesession_user_id_83790ca1" ON "game_gamesession" ("user_id");
+COMMIT;
+
 -- training.0001_initial
 BEGIN;
 --
@@ -383,4 +419,12 @@ DROP TABLE "training_trainingattempt";
 ALTER TABLE "new__training_trainingattempt" RENAME TO "training_trainingattempt";
 CREATE INDEX "training_trainingattempt_created_at_8810d165" ON "training_trainingattempt" ("created_at");
 CREATE INDEX "training_trainingattempt_session_id_d7771e35" ON "training_trainingattempt" ("session_id");
+COMMIT;
+
+-- training.0002_surrender_modes
+BEGIN;
+--
+-- Raw Python operation
+--
+-- THIS OPERATION CANNOT BE WRITTEN AS SQL
 COMMIT;

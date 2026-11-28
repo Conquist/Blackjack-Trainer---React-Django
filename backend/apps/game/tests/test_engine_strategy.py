@@ -232,7 +232,9 @@ def legal_for(cards, surrender):
 
 
 def rules(decks=6, h17=False, das=True, surrender=True, **kw):
-    return TableRules(decks=decks, dealer_hits_soft_17=h17, double_after_split=das, surrender=surrender, **kw)
+    # `surrender` dice si se puede rendir (con rendición temprana, la de la mesa por defecto).
+    mode = surrender if isinstance(surrender, str) else ("early" if surrender else "none")
+    return TableRules(decks=decks, dealer_hits_soft_17=h17, double_after_split=das, surrender=mode, **kw)
 
 
 def mismatches(table, decks, h17, das, surrender):

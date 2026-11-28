@@ -23,7 +23,7 @@ def D(x):
 
 
 def test_rendicion_temprana_activada_por_defecto():
-    assert DEFAULT_RULES.surrender is True
+    assert DEFAULT_RULES.surrender == "early"
 
 
 class TestReparto:
@@ -36,15 +36,15 @@ class TestReparto:
         assert r.active_index == 0
 
     def test_acciones_legales_al_empezar(self):
-        assert deal(("10S", "6H"), ("9D", "7C"), surrender=True).legal_actions() == [
+        assert deal(("10S", "6H"), ("9D", "7C"), surrender="early").legal_actions() == [
             "hit", "stand", "double", "surrender",
         ]
-        assert deal(("10S", "6H"), ("9D", "7C"), surrender=False).legal_actions() == [
+        assert deal(("10S", "6H"), ("9D", "7C"), surrender="none").legal_actions() == [
             "hit", "stand", "double",
         ]
 
     def test_con_pareja_se_puede_dividir(self):
-        assert deal(("8S", "8H"), ("9D", "7C"), surrender=True).legal_actions() == [
+        assert deal(("8S", "8H"), ("9D", "7C"), surrender="early").legal_actions() == [
             "hit", "stand", "double", "split", "surrender",
         ]
 
@@ -126,7 +126,7 @@ class TestBlackjack:
 
     def test_la_banca_mira_con_un_10_y_gana_con_blackjack(self):
         # Sin rendición no hay nada que decidir antes de mirar la carta oculta.
-        r = deal(("10S", "9H"), ("KD", "AC"), surrender=False)
+        r = deal(("10S", "9H"), ("KD", "AC"), surrender="none")
         assert r.phase == "settled"
         assert r.hands[0].outcome == "lose"
         assert r.legal_actions() == []
@@ -134,7 +134,7 @@ class TestBlackjack:
 
 class TestSeguro:
     def test_se_ofrece_si_la_banca_muestra_un_as(self):
-        r = deal(("10S", "9H"), ("AS", "7C"), insurance=True, surrender=False)
+        r = deal(("10S", "9H"), ("AS", "7C"), insurance=True, surrender="none")
         assert r.phase == "insurance"
         assert r.legal_actions() == ["insurance", "no_insurance"]
         assert r.cost_of("insurance") == D("5")
@@ -169,7 +169,7 @@ class TestSeguro:
         assert "insurance" not in r.legal_actions()
 
     def test_sin_la_regla_la_banca_mira_igualmente(self):
-        r = deal(("10S", "9H"), ("AS", "KC"), insurance=False, surrender=False)
+        r = deal(("10S", "9H"), ("AS", "KC"), insurance=False, surrender="none")
         assert r.phase == "settled"
         assert r.hands[0].outcome == "lose"
 
@@ -286,7 +286,7 @@ class TestDividir:
 
 class TestRendicion:
     def test_rendirse_devuelve_media_apuesta(self):
-        r = deal(("10S", "6H"), ("9D", "7C"), surrender=True)
+        r = deal(("10S", "6H"), ("9D", "7C"), surrender="early")
         r.act("surrender")
         assert r.phase == "settled"
         assert r.hands[0].outcome == "surrender"
@@ -295,12 +295,12 @@ class TestRendicion:
         assert r.dealer_cards == ["9D", "7C"]
 
     def test_sin_la_regla_no_se_puede(self):
-        r = deal(("10S", "6H"), ("9D", "7C"), surrender=False)
+        r = deal(("10S", "6H"), ("9D", "7C"), surrender="none")
         with pytest.raises(IllegalAction):
             r.act("surrender")
 
     def test_solo_con_las_dos_primeras_cartas(self):
-        r = deal(("10S", "2H"), ("9D", "7C"), then=["2C"], surrender=True)
+        r = deal(("10S", "2H"), ("9D", "7C"), then=["2C"], surrender="early")
         r.act("hit")
         assert "surrender" not in r.legal_actions()
 
@@ -311,7 +311,7 @@ class TestRendicionTemprana:
     pierdes la apuesta original."""
 
     def test_contra_un_10_antes_de_mirar(self):
-        r = deal(("10S", "6H"), ("KD", "AC"), surrender=True)
+        r = deal(("10S", "6H"), ("KD", "AC"), surrender="early")
         assert r.phase == "player"
         assert "surrender" in r.legal_actions()
         r.act("surrender")
@@ -321,7 +321,7 @@ class TestRendicionTemprana:
         assert r.net_result == D("-5")
 
     def test_si_no_te_rindes_la_banca_mira_antes_de_tu_jugada(self):
-        r = deal(("10S", "6H"), ("KD", "AC"), then=["5C"], surrender=True)
+        r = deal(("10S", "6H"), ("KD", "AC"), then=["5C"], surrender="early")
         r.act("hit")
         assert r.phase == "settled"
         assert r.hands[0].cards == ["10S", "6H"]
@@ -329,7 +329,7 @@ class TestRendicionTemprana:
         assert r.net_result == D("-10")
 
     def test_doblar_contra_blackjack_solo_pierde_la_apuesta_original(self):
-        r = deal(("6C", "5H"), ("KD", "AC"), then=["10H"], surrender=True)
+        r = deal(("6C", "5H"), ("KD", "AC"), then=["10H"], surrender="early")
         r.act("double")
         assert r.phase == "settled"
         assert r.hands[0].doubled is False
@@ -337,13 +337,13 @@ class TestRendicionTemprana:
         assert r.net_result == D("-10")
 
     def test_sin_blackjack_de_la_banca_la_jugada_sigue(self):
-        r = deal(("10S", "2H"), ("KD", "7C"), then=["3C"], surrender=True)
+        r = deal(("10S", "2H"), ("KD", "7C"), then=["3C"], surrender="early")
         r.act("hit")
         assert r.phase == "player"
         assert r.hands[0].cards == ["10S", "2H", "3C"]
 
     def test_contra_un_as_se_ofrece_junto_al_seguro(self):
-        r = deal(("10S", "6H"), ("AS", "KC"), insurance=True, surrender=True)
+        r = deal(("10S", "6H"), ("AS", "KC"), insurance=True, surrender="early")
         assert r.phase == "insurance"
         assert r.legal_actions() == ["insurance", "no_insurance", "surrender"]
         r.act("surrender")
@@ -351,13 +351,13 @@ class TestRendicionTemprana:
         assert r.net_result == D("-5")
 
     def test_contra_un_as_sin_seguro(self):
-        r = deal(("10S", "6H"), ("AS", "KC"), insurance=False, surrender=True)
+        r = deal(("10S", "6H"), ("AS", "KC"), insurance=False, surrender="early")
         assert r.phase == "player"
         r.act("surrender")
         assert r.hands[0].payout == D("5")
 
     def test_con_blackjack_propio_no_hay_rendicion(self):
-        r = deal(("AH", "KS"), ("AS", "7C"), insurance=True, surrender=True)
+        r = deal(("AH", "KS"), ("AS", "7C"), insurance=True, surrender="early")
         assert "surrender" not in r.legal_actions()
 
 

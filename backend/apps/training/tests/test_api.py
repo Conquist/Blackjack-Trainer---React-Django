@@ -12,7 +12,7 @@ from apps.training.models import TrainingAttempt, TrainingSession
 
 SESSIONS = "/api/training/sessions/"
 RC_CARDS = ["KS", "4H", "7D", "2C", "AS", "5H"]  # Running Count +1 (la secuencia de la academia)
-STRATEGY_DEFAULTS = {"decks": 6, "dealer_hits_soft_17": False, "double_after_split": True, "surrender": True}
+STRATEGY_DEFAULTS = {"decks": 6, "dealer_hits_soft_17": False, "double_after_split": True, "surrender": "early"}
 
 
 def attempts_url(session_id):
@@ -72,7 +72,7 @@ class TestSesiones:
     def test_ajustes_propios(self, client):
         assert start(client, "running_count", cards=20, speed_ms=400)["settings"] == {"cards": 20, "speed_ms": 400}
         assert start(client, "true_count", decks=8)["settings"] == {"decks": 8}
-        custom = {"decks": 1, "dealer_hits_soft_17": True, "double_after_split": False, "surrender": False}
+        custom = {"decks": 1, "dealer_hits_soft_17": True, "double_after_split": False, "surrender": "none"}
         assert start(client, "basic_strategy", **custom)["settings"] == custom
 
     def test_los_ajustes_de_otro_modo_no_se_guardan(self, client):
@@ -256,7 +256,7 @@ class TestEstrategia:
         assert (a.expected_answer, a.user_answer, a.is_correct) == ("surrender", "stand", False)
 
     def test_sin_rendicion_16_contra_10_se_pide(self, client):
-        sid = start(client, "basic_strategy", surrender=False)["id"]
+        sid = start(client, "basic_strategy", surrender="none")["id"]
         data = answer(client, sid, {"cards": ["10C", "6D"], "dealer_upcard": "KS"}, "hit").json()
         assert (data["expected_answer"], data["is_correct"]) == ("hit", True)
 
@@ -297,7 +297,7 @@ class TestEstrategia:
         assert (data["expected_answer"], data["is_correct"]) == ("stand", False)
 
     def test_sin_rendicion_no_se_puede_rendir(self, client):
-        sid = start(client, "basic_strategy", surrender=False)["id"]
+        sid = start(client, "basic_strategy", surrender="none")["id"]
         r = answer(client, sid, {"cards": ["10C", "6D"], "dealer_upcard": "KS"}, "surrender")
         assert r.status_code == 400
         assert "answer" in r.json()

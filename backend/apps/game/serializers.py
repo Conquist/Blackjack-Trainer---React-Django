@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .engine import hand_total
+from .rules import SURRENDER_MODES
 from .engine.count import decks_remaining, seen_running_count, true_count
 from .services import RULE_FIELDS, engine_of, round_in_progress, shoe_of
 
@@ -10,7 +11,7 @@ class TableRulesSerializer(serializers.Serializer):
     dealer_hits_soft_17 = serializers.BooleanField()
     blackjack_payout = serializers.ChoiceField(choices=["3:2", "6:5"])
     double_after_split = serializers.BooleanField()
-    surrender = serializers.BooleanField()
+    surrender = serializers.ChoiceField(choices=SURRENDER_MODES)
     insurance = serializers.BooleanField()
     max_splits = serializers.IntegerField(min_value=0, max_value=4)
     penetration = serializers.FloatField(min_value=0.5, max_value=0.9)
