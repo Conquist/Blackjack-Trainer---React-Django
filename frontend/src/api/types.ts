@@ -168,7 +168,7 @@ export interface AttemptStats {
   avg_response_ms: number | null
 }
 
-/** Velocidad del Running Count: lenta (900 ms o más), media (550-899) o rápida (menos de 550). */
+/** Velocidad del Running Count (`components/train/speeds.ts`). El servidor pone cada tanda en la más cercana a su `speed_ms`. */
 export type SpeedBand = 'slow' | 'medium' | 'fast'
 
 /** Una tanda: una sesión del ejercicio con sus intentos. */

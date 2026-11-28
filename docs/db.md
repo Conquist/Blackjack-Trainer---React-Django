@@ -135,12 +135,12 @@ erDiagram
 
   | Modo | `settings` (por defecto) | `prompt` | Respuesta correcta |
   | --- | --- | --- | --- |
-  | `running_count` | `{"cards": 12, "speed_ms": 700}` (1-52 cartas, 200-3000 ms) | `{"cards": ["KS", "4H", ...]}` (tantas como `settings.cards`) | Suma Hi-Lo |
+  | `running_count` | `{"cards": 12, "speed_ms": 1200}` (1-52 cartas, 200-3000 ms; Entrenar ofrece 1600, 1200 y 700) | `{"cards": ["KS", "4H", ...]}` (tantas como `settings.cards`) | Suma Hi-Lo |
   | `true_count` | `{"decks": 6}` (1-8) | `{"running_count": 7, "decks_remaining": 2.5}` (RC entre −99 y 99; barajas en medias barajas, de 0,5 a `decks`) | RC ÷ barajas restantes, al entero más cercano; los ,5 se alejan del cero (+2,5 → +3, −2,5 → −3) |
   | `basic_strategy` | `{"decks": 6, "dealer_hits_soft_17": false, "double_after_split": true, "surrender": true}` (las reglas de la mesa por defecto) | `{"cards": ["10C", "6D"], "dealer_upcard": "KS", "player_total": 16, "soft": false, "pair": false, "dealer_value": 10}` (el servidor añade la situación de la mano) | Primera decisión con dos cartas según esas reglas; con rendición, contra un 10 o un As se decide antes de que la banca mire (rendición temprana), como en la tabla de la academia |
 - **Las estadísticas no se guardan.** Se calculan al vuelo desde `TrainingSession` y `TrainingAttempt` (`apps/progress/stats.py`). Así no hay datos duplicados que se desincronicen. Por eso `progress` no tiene modelos. Progresar solo muestra los ejercicios de Entrenar (`GET /api/progress/training/`):
   - **Tanda** = una `TrainingSession` con al menos un intento (lo que el usuario hace en un ejercicio hasta que cambia de ejercicio o de ajustes). Las sesiones sin intentos no cuentan.
-  - **Running Count:** aciertos en cada velocidad, según el `speed_ms` de la sesión: lenta (900 ms o más), media (550-899) y rápida (menos de 550).
+  - **Running Count:** aciertos en cada velocidad. Cada tanda cuenta en la velocidad de Entrenar más cercana a su `speed_ms` (`apps/training/speeds.py`; justo en medio, la más lenta): lenta (1400 ms o más), media (950-1399) y rápida (menos de 950).
   - **True Count:** tiempo medio de respuesta de todos los intentos (no la media de las tandas).
   - **Estrategia básica:** porcentaje de aciertos.
   - **Gráficas:** las 10 últimas tandas de cada ejercicio por `started_at`, de la más antigua a la más reciente, con sus aciertos y su tiempo medio.

@@ -11,6 +11,7 @@ from apps.game.rules import DEFAULT_RULES, TableRules
 
 from . import drills
 from .models import TrainingAttempt, TrainingMode, TrainingSession
+from .speeds import DEFAULT_SPEED_MS
 
 MAX_RESPONSE_MS = 10 * 60 * 1000  # 10 minutos
 MAX_RUNNING_COUNT = 99
@@ -21,7 +22,7 @@ MAX_RUNNING_COUNT = 99
 
 class RunningCountSettings(serializers.Serializer):
     cards = serializers.IntegerField(min_value=1, max_value=52, default=12)
-    speed_ms = serializers.IntegerField(min_value=200, max_value=3000, default=700)
+    speed_ms = serializers.IntegerField(min_value=200, max_value=3000, default=DEFAULT_SPEED_MS)
 
 
 class TrueCountSettings(serializers.Serializer):

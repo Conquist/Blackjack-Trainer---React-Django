@@ -2,9 +2,10 @@ import { api } from '../api/client'
 import type { ExerciseProgress, TrainingProgress } from '../api/types'
 import { PageHeader } from '../components/PageHeader'
 import { ExerciseSection, Kpi } from '../components/progress/ExerciseSection'
-import { chartLabel, percent, plural, seconds, shortDate, SPEEDS } from '../components/progress/format'
+import { chartLabel, percent, plural, seconds, shortDate } from '../components/progress/format'
 import { PERCENT_SCALE, timeScale } from '../components/progress/scales'
 import { SessionChart } from '../components/progress/SessionChart'
+import { SPEEDS, speedLabel } from '../components/train/speeds'
 import { useApi } from '../hooks/useApi'
 
 const NO_DATA = '—'
@@ -19,7 +20,7 @@ function RunningCountSection({ data }: { data: TrainingProgress['running_count']
       kpis={data.by_speed.map((s) => (
         <Kpi
           key={s.speed}
-          label={SPEEDS[s.speed].label}
+          label={speedLabel(s.speed)}
           value={s.accuracy === null ? NO_DATA : percent(s.accuracy)}
           detail={s.accuracy === null ? 'Sin intentos' : `${s.correct} de ${s.attempts} aciertos`}
         />

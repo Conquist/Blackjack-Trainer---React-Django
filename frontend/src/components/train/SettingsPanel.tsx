@@ -5,6 +5,7 @@ import type {
   TrueCountSettings,
 } from '../../api/types'
 import type { DrillSettings } from './settings'
+import { SPEED_LEVELS, speedInterval, speedLabel } from './speeds'
 
 function Select({
   label,
@@ -67,11 +68,7 @@ export function SettingsPanel({
           <Select
             label="Velocidad"
             value={String(rc.speed_ms)}
-            options={[
-              ['1100', 'Lenta · 1,1 s'],
-              ['700', 'Media · 0,7 s'],
-              ['400', 'Rápida · 0,4 s'],
-            ]}
+            options={SPEED_LEVELS.map((level) => [String(speedInterval(level)), speedLabel(level)])}
             onChange={(v) => setRc({ speed_ms: Number(v) })}
           />
           <Select

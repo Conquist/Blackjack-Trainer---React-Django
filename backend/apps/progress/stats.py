@@ -10,18 +10,12 @@ from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from apps.training.models import TrainingMode, TrainingSession
+from apps.training.speeds import SPEEDS_MS, nearest_speed
 
 RECENT_SESSIONS = 10
-SPEEDS = ("slow", "medium", "fast")
-
-
-def speed_band(speed_ms: int) -> str:
-    """Velocidad del Running Count: lenta (900 ms o más), media (550-899) o rápida (menos de 550)."""
-    if speed_ms >= 900:
-        return "slow"
-    if speed_ms >= 550:
-        return "medium"
-    return "fast"
+# Velocidades del Running Count, de la más lenta a la más rápida. Cada tanda cuenta en la más cercana
+# a su `speed_ms` (con 1,6 s, 1,2 s y 0,7 s: lenta desde 1400 ms, media de 950 a 1399 y rápida por debajo).
+SPEEDS = tuple(SPEEDS_MS)
 
 
 def _half_up(value: Decimal, step: str) -> Decimal:
@@ -52,7 +46,7 @@ def _session(session) -> dict:
     }
     if session.mode == TrainingMode.RUNNING_COUNT:
         speed_ms = session.settings["speed_ms"]
-        entry |= {"speed": speed_band(speed_ms), "speed_ms": speed_ms}
+        entry |= {"speed": nearest_speed(speed_ms), "speed_ms": speed_ms}
     return entry
 
 
@@ -61,7 +55,7 @@ def _summary(mode: str, sessions: list) -> dict:
     if mode == TrainingMode.RUNNING_COUNT:
         bands = {band: [] for band in SPEEDS}
         for s in sessions:
-            bands[speed_band(s.settings["speed_ms"])].append(s)
+            bands[nearest_speed(s.settings["speed_ms"])].append(s)
         summary["by_speed"] = [{"speed": band, **_totals(bands[band])} for band in SPEEDS]
     summary["recent_sessions"] = [_session(s) for s in sessions[-RECENT_SESSIONS:]]
     return summary
