@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
+  <!-- Jugar: tapete de la mesa con un As de picas, un rey de corazones y una pila de fichas.
+       Colores de los tokens de src/index.css (table, table-deep, felt, chip, gold) y de las cartas (Card.tsx). -->
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="0%" r="120%">
+      <stop offset="0" stop-color="#163042"/>
+      <stop offset="1" stop-color="#0b1822"/>
+    </radialGradient>
+    <path id="spade" d="M0-9C-3-5-9-2-9 2.5c0 3 2.5 4.7 5 4.7 1.4 0 2.5-.6 3.2-1.4L-2.2 9.5h4.4L.8 5.8c.7.8 1.8 1.4 3.2 1.4 2.5 0 5-1.7 5-4.7C9-2 3-5 0-9z"/>
+    <path id="heart" d="M0 8.5C-4 5-9 1.5-9-3c0-3.2 2.4-5.5 5-5.5 1.8 0 3.2 1 4 2.5.8-1.5 2.2-2.5 4-2.5 2.6 0 5 2.3 5 5.5C9 1.5 4 5 0 8.5z"/>
+    <g id="chip">
+      <path d="M-16 0v5a16 6 0 0 0 32 0V0z" fill="#b8303f"/>
+      <path d="M0 6.2v4.6M-11 4.6v4.6M11 4.6v4.6" stroke="#fdfdfb" stroke-width="3"/>
+      <ellipse rx="16" ry="6" fill="#ff4d5e"/>
+      <ellipse rx="11" ry="4" fill="none" stroke="#fdfdfb" stroke-width="1.5" stroke-dasharray="2.6 2.6"/>
+    </g>
+    <g id="gold-chip">
+      <path d="M-16 0v5a16 6 0 0 0 32 0V0z" fill="#c9932a"/>
+      <path d="M0 6.2v4.6M-11 4.6v4.6M11 4.6v4.6" stroke="#fdfdfb" stroke-width="3"/>
+      <ellipse rx="16" ry="6" fill="#ffc23d"/>
+      <ellipse rx="11" ry="4" fill="none" stroke="#fdfdfb" stroke-width="1.5" stroke-dasharray="2.6 2.6"/>
+    </g>
+  </defs>
+
+  <rect width="160" height="120" rx="12" fill="url(#felt)"/>
+  <rect x=".5" y=".5" width="159" height="119" rx="11.5" fill="none" stroke="#1fe06a" stroke-opacity=".18"/>
+  <path d="M12 96q68 26 136 0" fill="none" stroke="#eef4f8" stroke-opacity=".16" stroke-width="1.5"/>
+  <path d="M24 106q56 18 112 0" fill="none" stroke="#eef4f8" stroke-opacity=".08" stroke-width="1.5"/>
+
+  <!-- Cartas: sombra y abanico -->
+  <ellipse cx="62" cy="88" rx="38" ry="5" fill="#000" opacity=".28"/>
+  <g transform="rotate(-9 46 52)">
+    <rect x="26" y="24" width="40" height="56" rx="5" fill="#fdfdfb" stroke="#cfd4cf"/>
+    <path d="M31 41l4.5-12h2l4.5 12h-2.4l-1-3h-4.2l-1 3zm4.1-5h3l-1.5-4.4z" fill="#1b1b1b" fill-rule="evenodd"/>
+    <use href="#spade" transform="translate(46 56) scale(1.25)" fill="#1b1b1b"/>
+  </g>
+  <g transform="rotate(8 78 52)">
+    <rect x="58" y="24" width="40" height="56" rx="5" fill="#fdfdfb" stroke="#cfd4cf"/>
+    <path d="M63 29h2.3v5.2l4.7-5.2h2.8L68 34.2l5 6.8h-2.8l-3.7-5.2-1.2 1.3V41H63z" fill="#c0392b"/>
+    <use href="#heart" transform="translate(78 56) scale(1.25)" fill="#c0392b"/>
+  </g>
+
+  <!-- Pila de fichas -->
+  <ellipse cx="124" cy="98" rx="20" ry="4.5" fill="#000" opacity=".28"/>
+  <use href="#chip" transform="translate(124 86)"/>
+  <use href="#chip" transform="translate(124 79)"/>
+  <use href="#gold-chip" transform="translate(124 72)"/>
+</svg>

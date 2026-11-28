@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
+  <!-- Aprender: birrete de graduación sobre una tabla de estrategia básica.
+       Fondo con los tokens de src/index.css y casillas con los colores de StrategyTable.tsx
+       (pedir #c9405a, plantarse #2c8f5a, doblar #d9a227, separar #3b6fd8). -->
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="0%" r="120%">
+      <stop offset="0" stop-color="#163042"/>
+      <stop offset="1" stop-color="#0b1822"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="160" height="120" rx="12" fill="url(#felt)"/>
+  <rect x=".5" y=".5" width="159" height="119" rx="11.5" fill="none" stroke="#1fe06a" stroke-opacity=".18"/>
+
+  <!-- Título de la lección -->
+  <rect x="16" y="15" width="46" height="6" rx="3" fill="#eef4f8" opacity=".55"/>
+  <rect x="16" y="26" width="30" height="5" rx="2.5" fill="#eef4f8" opacity=".25"/>
+
+  <!-- Tabla: cabecera con las cartas de la banca y cuatro filas de jugadas -->
+  <g fill="#eef4f8" opacity=".22">
+    <rect x="16" y="48" width="19" height="6" rx="2"/>
+    <rect x="38" y="48" width="19" height="6" rx="2"/>
+    <rect x="60" y="48" width="19" height="6" rx="2"/>
+    <rect x="82" y="48" width="19" height="6" rx="2"/>
+    <rect x="104" y="48" width="19" height="6" rx="2"/>
+    <rect x="126" y="48" width="19" height="6" rx="2"/>
+  </g>
+  <g>
+    <rect x="16" y="58" width="19" height="10" rx="2" fill="#c9405a"/>
+    <rect x="38" y="58" width="19" height="10" rx="2" fill="#c9405a"/>
+    <rect x="60" y="58" width="19" height="10" rx="2" fill="#2c8f5a"/>
+    <rect x="82" y="58" width="19" height="10" rx="2" fill="#2c8f5a"/>
+    <rect x="104" y="58" width="19" height="10" rx="2" fill="#2c8f5a"/>
+    <rect x="126" y="58" width="19" height="10" rx="2" fill="#c9405a"/>
+
+    <rect x="16" y="71" width="19" height="10" rx="2" fill="#d9a227"/>
+    <rect x="38" y="71" width="19" height="10" rx="2" fill="#d9a227"/>
+    <rect x="60" y="71" width="19" height="10" rx="2" fill="#d9a227"/>
+    <rect x="82" y="71" width="19" height="10" rx="2" fill="#d9a227"/>
+    <rect x="104" y="71" width="19" height="10" rx="2" fill="#d9a227"/>
+    <rect x="126" y="71" width="19" height="10" rx="2" fill="#d9a227"/>
+
+    <rect x="16" y="84" width="19" height="10" rx="2" fill="#2c8f5a"/>
+    <rect x="38" y="84" width="19" height="10" rx="2" fill="#d9a227"/>
+    <rect x="60" y="84" width="19" height="10" rx="2" fill="#d9a227"/>
+    <rect x="82" y="84" width="19" height="10" rx="2" fill="#d9a227"/>
+    <rect x="104" y="84" width="19" height="10" rx="2" fill="#d9a227"/>
+    <rect x="126" y="84" width="19" height="10" rx="2" fill="#2c8f5a"/>
+
+    <rect x="16" y="97" width="19" height="10" rx="2" fill="#3b6fd8"/>
+    <rect x="38" y="97" width="19" height="10" rx="2" fill="#3b6fd8"/>
+    <rect x="60" y="97" width="19" height="10" rx="2" fill="#3b6fd8"/>
+    <rect x="82" y="97" width="19" height="10" rx="2" fill="#3b6fd8"/>
+    <rect x="104" y="97" width="19" height="10" rx="2" fill="#3b6fd8"/>
+    <rect x="126" y="97" width="19" height="10" rx="2" fill="#3b6fd8"/>
+  </g>
+
+  <!-- Birrete -->
+  <ellipse cx="118" cy="43" rx="17" ry="3" fill="#000" opacity=".3"/>
+  <path d="M103 25v10c0 5.5 30 5.5 30 0V25l-15 7z" fill="#12a04b"/>
+  <path d="M118 7l29 13-29 13-29-13z" fill="#1fe06a"/>
+  <path d="M118 20l20 1.5V33" fill="none" stroke="#ffc23d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="135.5" y="32" width="5" height="8" rx="1.5" fill="#ffc23d"/>
+  <circle cx="118" cy="20" r="2.4" fill="#0a1620"/>
+</svg>
