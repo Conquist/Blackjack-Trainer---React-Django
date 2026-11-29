@@ -203,6 +203,15 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 30  # "Recordarme": 30 días
 CSRF_COOKIE_SAMESITE = "Lax"
 # El frontend lee la cookie csrftoken para enviarla en X-CSRFToken.
 CSRF_COOKIE_HTTPONLY = False
+# Cookies solo por HTTPS en producción. Apagadas por defecto: en local y en el Docker de
+# desarrollo se entra por http y con "Secure" el navegador no devolvería la sesión.
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = os.environ.get("DJANGO_SECURE_COOKIES", "0") == "1"
+
+# En producción hay un proxy con TLS delante del nginx del frontend: avisa con
+# X-Forwarded-Proto: https y nginx lo reenvía tal cual (frontend/nginx.conf). Así
+# request.is_secure() es True y el Origin https://<dominio> pasa el CSRF. Django solo debe ser
+# accesible a través de ese nginx, que pone la cabecera si el cliente no la trae.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Django REST Framework
 REST_FRAMEWORK = {
@@ -217,4 +226,13 @@ CORS_ALLOWED_ORIGINS = os.environ.get(
     "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",")
 CORS_ALLOW_CREDENTIALS = True
-CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+
+# Orígenes de confianza para CSRF (lista separada por comas), independientes de CORS. En
+# producción, el dominio público con https (https://tudominio.com).
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "CSRF_TRUSTED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if origin.strip()
+]
