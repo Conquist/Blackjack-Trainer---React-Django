@@ -229,3 +229,39 @@ def test_la_academia_viene_cargada_al_arrancar():
     levels = json.loads(body)
     assert len(levels) == len(ACADEMY)
     assert sum(len(lv["lessons"]) for lv in levels) == sum(len(lv["lessons"]) for lv in ACADEMY)
+
+
+def login_por_nginx(extra_headers):
+    """Login a través del nginx del frontend con un Origin https, como llegaría desde el
+    proxy con TLS de producción. Devuelve el código HTTP."""
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    opener.open(f"{FRONTEND_URL}/api/users/csrf/", timeout=5)
+    token = next(c.value for c in jar if c.name == "csrftoken")
+    req = urllib.request.Request(
+        f"{FRONTEND_URL}/api/users/login/",
+        data=json.dumps({"identifier": "nadie", "password": "no-importa-123"}).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "X-CSRFToken": token,
+            "Origin": "https://localhost:18080",
+            **extra_headers,
+        },
+        method="POST",
+    )
+    try:
+        return opener.open(req, timeout=10).status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def test_nginx_reenvia_el_x_forwarded_proto_del_proxy_de_fuera():
+    # Con X-Forwarded-Proto: https, Django ve https://localhost:18080 como su propio origen y
+    # pasa el CSRF (400: credenciales incorrectas). Si nginx lo pisara con $scheme (http),
+    # el Origin no coincidiría y daría 403.
+    assert login_por_nginx({"X-Forwarded-Proto": "https"}) == 400
+
+
+def test_sin_x_forwarded_proto_nginx_usa_el_esquema_de_la_conexion():
+    # Sin cabecera, nginx pone $scheme (http): el Origin https no es el del sitio.
+    assert login_por_nginx({}) == 403
