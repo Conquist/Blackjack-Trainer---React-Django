@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import type { ExperienceLevel, FieldErrors } from '../api/types'
 import { useAuth } from '../auth/useAuth'
@@ -18,6 +18,7 @@ const INLINE_FIELDS = ['username', 'email', 'password']
 
 export function RegisterPage() {
   const { register } = useAuth()
+  const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -35,8 +36,9 @@ export function RegisterPage() {
     setErrors({})
     setSending(true)
     try {
-      // Al crear la cuenta hay sesión: GuestOnly lleva al inicio.
       await register({ username, email, password, experience_level: level, accept_terms: true })
+      // La cuenta se crea inactiva: hay que abrir el enlace del email antes de entrar.
+      navigate('/revisa-tu-correo', { state: { email } })
     } catch (err) {
       setErrors(
         err instanceof ApiError && err.status === 400

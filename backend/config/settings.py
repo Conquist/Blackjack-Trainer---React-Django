@@ -159,12 +159,37 @@ WHITENOISE_AUTOREFRESH = DEBUG
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# Consola por defecto (desarrollo); con DJANGO_EMAIL_BACKEND=smtp, el servidor de EMAIL_HOST
+# (Mailpit en Docker o uno real). Los tests usan siempre el buzón en memoria de Django.
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+EMAIL_MODE = os.environ.get("DJANGO_EMAIL_BACKEND", "console")
+if EMAIL_MODE == "console":
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
+elif EMAIL_MODE == "smtp":
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": os.environ.get("EMAIL_HOST", "localhost"),
+                "port": int(os.environ.get("EMAIL_PORT", "25")),
+                "username": os.environ.get("EMAIL_HOST_USER", ""),
+                "password": os.environ.get("EMAIL_HOST_PASSWORD", ""),
+                "use_tls": os.environ.get("EMAIL_USE_TLS", "0") == "1",
+                "use_ssl": os.environ.get("EMAIL_USE_SSL", "0") == "1",
+            },
+        }
+    }
+else:
+    raise ImproperlyConfigured(f"DJANGO_EMAIL_BACKEND debe ser 'console' o 'smtp', no {EMAIL_MODE!r}.")
+
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Blackjack Trainer <no-responder@blackjack-trainer.local>")
+
+# Los enlaces de los emails apuntan al frontend (5173 con Vite; 8080 en Docker).
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+
+# Caducidad de los enlaces: activación de la cuenta (24 h) y recuperación de contraseña (1 h).
+ACCOUNT_ACTIVATION_MAX_AGE = 24 * 60 * 60
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 
 # Usuario personalizado (definido desde el inicio para poder ampliarlo sin migraciones dolorosas)

@@ -1,7 +1,9 @@
-# Blackjack Trainer: MySQL (db), backend (Django + gunicorn) y frontend (nginx con la SPA).
+# Blackjack Trainer: MySQL (db), Mailpit (correo de desarrollo), backend (Django + gunicorn)
+# y frontend (nginx con la SPA).
 #   cp .env.example .env           → ajusta las contraseñas (opcional en desarrollo)
-#   docker compose up --build      → http://localhost:8080 (app) y http://localhost:8000/api/ (API)
-# Los puertos se cambian con BACKEND_PORT y FRONTEND_PORT.
+#   docker compose up --build      → http://localhost:8080 (app), http://localhost:8000/api/ (API)
+#                                    y http://localhost:8025 (emails enviados, en Mailpit)
+# Los puertos se cambian con BACKEND_PORT, FRONTEND_PORT y MAILPIT_PORT.
 #   docker compose --profile test run --rm backend-tests   → suite del backend contra MySQL
 
 x-db-env: &db-env
@@ -33,6 +35,13 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  # Servidor SMTP de pruebas: guarda los emails y los enseña en su web (no envía nada fuera).
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+
   backend:
     build:
       context: ./backend
@@ -42,11 +51,24 @@ services:
       DJANGO_DEBUG: "0"
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-cambia-esto-en-produccion}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      # Correo: Mailpit por defecto; para un SMTP real, cambia estas variables en .env.
+      DJANGO_EMAIL_BACKEND: smtp
+      EMAIL_HOST: ${EMAIL_HOST:-mailpit}
+      EMAIL_PORT: ${EMAIL_PORT:-1025}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-0}
+      EMAIL_USE_SSL: ${EMAIL_USE_SSL:-0}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Blackjack Trainer <no-responder@blackjack-trainer.local>}
+      # Los enlaces de los emails llevan a la app servida por nginx.
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-8080}}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     restart: unless-stopped
 
   frontend:

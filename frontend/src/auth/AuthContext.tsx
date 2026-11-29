@@ -23,9 +23,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'authenticated', user })
   }, [])
 
+  // El registro no inicia sesión: la cuenta se activa antes con el enlace del email.
   const register = useCallback(async (payload: RegisterPayload) => {
-    const user = await api.auth.register(payload)
-    setState({ status: 'authenticated', user })
+    await api.auth.register(payload)
   }, [])
 
   const logout = useCallback(async () => {

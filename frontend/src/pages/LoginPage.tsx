@@ -11,18 +11,21 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
   const [errors, setErrors] = useState<string[]>([])
+  const [inactive, setInactive] = useState(false)
   const [notice, setNotice] = useState('')
   const [sending, setSending] = useState(false)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setErrors([])
+    setInactive(false)
     setSending(true)
     try {
       // Al iniciar sesión, GuestOnly redirige a la página pedida.
       await login({ identifier, password, remember })
     } catch (err) {
       setErrors(loginErrors(err))
+      setInactive(err instanceof ApiError && err.code === 'inactive')
       setSending(false)
     }
   }
@@ -31,6 +34,17 @@ export function LoginPage() {
     <AuthLayout title="Bienvenido de nuevo">
       <form onSubmit={onSubmit} className="grid gap-4" noValidate>
         <FormAlert messages={errors} />
+        {inactive && (
+          <p className="-mt-2 text-[0.86rem]">
+            <Link
+              to="/revisa-tu-correo"
+              state={identifier.includes('@') ? { email: identifier.trim() } : undefined}
+              className={linkClass}
+            >
+              Reenviar el email de activación
+            </Link>
+          </p>
+        )}
         <TextField
           label="Email o nombre de usuario"
           autoComplete="username"

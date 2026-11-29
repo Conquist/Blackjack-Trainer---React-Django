@@ -1,3 +1,4 @@
+import logging
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model, login, logout
@@ -5,13 +6,24 @@ from django.db import transaction
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.decorators import api_view
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .authentication import SessionAuthentication401
+from .emails import send_activation_email
 from .models import BalanceTransaction
-from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
+from .serializers import (
+    ActivateSerializer,
+    EmailSerializer,
+    LoginSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
+from .tokens import ActivationError, check_activation_token
+
+logger = logging.getLogger(__name__)
 
 
 class CsrfProtectedAnonymousView(APIView):
@@ -35,14 +47,67 @@ class RegisterView(CsrfProtectedAnonymousView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        login(request, user)
+        # Sin sesión: primero hay que activar la cuenta con el enlace del email.
+        send_activation_email_safely(user)
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
+
+
+def send_activation_email_safely(user):
+    """Si el servidor de correo falla, la cuenta queda creada y se puede pedir otro enlace."""
+    try:
+        send_activation_email(user)
+    except Exception:
+        logger.exception("No se ha podido enviar el email de activación a %s", user.pk)
+
+
+ACTIVATION_ERRORS = {
+    "invalid": "El enlace de activación no es válido.",
+    "expired": "El enlace de activación ha caducado. Pide uno nuevo.",
+    "used": "Esta cuenta ya está activada. Inicia sesión.",
+}
+RESEND_DETAIL = "Si hay una cuenta pendiente de activar con ese email, te hemos enviado un enlace nuevo."
+
+
+class ActivateView(CsrfProtectedAnonymousView):
+    def post(self, request):
+        serializer = ActivateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            user = check_activation_token(serializer.validated_data["token"])
+        except ActivationError as e:
+            return Response({"detail": ACTIVATION_ERRORS[e.code], "code": e.code}, status=status.HTTP_400_BAD_REQUEST)
+        user.is_active = True
+        user.save(update_fields=["is_active"])
+        return Response({"detail": "Cuenta activada. Ya puedes iniciar sesión."})
+
+
+class ResendActivationView(CsrfProtectedAnonymousView):
+    """Responde lo mismo exista o no el email, para no revelar qué cuentas hay."""
+
+    def post(self, request):
+        serializer = EmailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = (
+            get_user_model()
+            .objects.filter(email__iexact=serializer.validated_data["email"], is_active=False)
+            .first()
+        )
+        if user is not None:
+            send_activation_email_safely(user)
+        return Response({"detail": RESEND_DETAIL})
 
 
 class LoginView(CsrfProtectedAnonymousView):
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except ValidationError as e:
+            if "inactive" in e.get_codes().get("non_field_errors", []):
+                return Response(
+                    {**serializer.errors, "code": "inactive"}, status=status.HTTP_400_BAD_REQUEST
+                )
+            raise
         user = serializer.validated_data["user"]
         login(request, user)
         # Sin "Recordarme" la sesión caduca al cerrar el navegador.

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeBackend } from './test/fakeBackend'
@@ -40,8 +40,9 @@ describe('cabecera con sesión', () => {
 })
 
 describe('flujo completo', () => {
-  it('registro → inicio con 1.000 fichas → cerrar sesión → login → inicio', async () => {
-    createFakeBackend()
+  // Cambio de requisito (sprint 2, fase 3): tras registrarse hay que activar la cuenta por email.
+  it('registro → revisa tu correo → activar → login → inicio con 1.000 fichas → cerrar sesión → login → inicio', async () => {
+    const backend = createFakeBackend()
     const user = userEvent.setup()
     renderApp('/')
 
@@ -52,6 +53,15 @@ describe('flujo completo', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'mesa-verde-2026')
     await user.click(screen.getByRole('checkbox', { name: /18 años/ }))
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+    expect(await screen.findByRole('heading', { name: 'Revisa tu correo' })).toBeInTheDocument()
+
+    // Se abre el enlace del email en una pestaña nueva.
+    cleanup()
+    renderApp(backend.state.outbox[0].link)
+    await user.click(await screen.findByRole('link', { name: 'Iniciar sesión' }))
+    await user.type(await screen.findByLabelText('Email o nombre de usuario'), 'contador21')
+    await user.type(screen.getByLabelText('Contraseña'), 'mesa-verde-2026')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
     const header = await screen.findByRole('banner')
     expect(await within(header).findByText('1.000,00')).toBeInTheDocument()

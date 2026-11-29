@@ -31,8 +31,11 @@ function CardFan() {
 const tab = ({ isActive }: { isActive: boolean }) =>
   `rounded-[6px] p-[9px] text-center font-semibold ${isActive ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'}`
 
-/** Pantallas de acceso (maqueta: #login y #registro): arte a la izquierda y formulario a la derecha. */
-export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * Pantallas de acceso (maqueta: #login y #registro): arte a la izquierda y formulario a la derecha.
+ * Las de los enlaces del correo (activar, recuperar contraseña) van sin las pestañas (`tabs={false}`).
+ */
+export function AuthLayout({ title, tabs = true, children }: { title: string; tabs?: boolean; children: ReactNode }) {
   return (
     <main className="p-3 min-[821px]:p-6">
       <div className="grid overflow-hidden rounded-2xl bg-surface min-[821px]:min-h-[calc(100dvh-48px)] min-[821px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
@@ -62,14 +65,16 @@ export function AuthLayout({ title, children }: { title: string; children: React
 
         <section className="grid content-center justify-items-center px-5 py-7 min-[821px]:p-10">
           <div className="grid w-full max-w-[400px] gap-4">
-            <nav className="grid grid-cols-2 gap-1 rounded-card bg-bg p-1" aria-label="Acceso">
-              <NavLink to="/login" className={tab}>
-                Iniciar sesión
-              </NavLink>
-              <NavLink to="/registro" className={tab}>
-                Crear cuenta
-              </NavLink>
-            </nav>
+            {tabs && (
+              <nav className="grid grid-cols-2 gap-1 rounded-card bg-bg p-1" aria-label="Acceso">
+                <NavLink to="/login" className={tab}>
+                  Iniciar sesión
+                </NavLink>
+                <NavLink to="/registro" className={tab}>
+                  Crear cuenta
+                </NavLink>
+              </nav>
+            )}
             <h1 className="text-[1.8rem] font-extrabold">{title}</h1>
             {children}
           </div>

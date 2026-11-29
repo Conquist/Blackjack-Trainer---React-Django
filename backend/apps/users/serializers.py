@@ -49,7 +49,8 @@ class RegisterSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         validated_data.pop("accept_terms")
-        user = User.objects.create_user(**validated_data)
+        # La cuenta queda inactiva hasta que se abra el enlace del email de activación.
+        user = User.objects.create_user(**validated_data, is_active=False)
         BalanceTransaction.objects.create(
             user=user,
             kind=BalanceTransaction.Kind.INITIAL,
@@ -57,6 +58,17 @@ class RegisterSerializer(serializers.ModelSerializer):
             balance_after=user.virtual_balance,
         )
         return user
+
+
+INACTIVE_MESSAGE = "Tu cuenta aún no está activada. Revisa tu correo y abre el enlace de activación."
+
+
+def find_by_identifier(identifier):
+    """El mismo criterio que EmailOrUsernameBackend: nombre de usuario o email sin mayúsculas."""
+    return (
+        User.objects.filter(username=identifier).first()
+        or User.objects.filter(email__iexact=identifier).exclude(email="").first()
+    )
 
 
 class LoginSerializer(serializers.Serializer):
@@ -69,6 +81,19 @@ class LoginSerializer(serializers.Serializer):
             self.context.get("request"), username=attrs["identifier"], password=attrs["password"]
         )
         if user is None:
+            # Solo con la contraseña correcta se dice que falta activar la cuenta: así el
+            # mensaje no revela qué usuarios existen.
+            pending = find_by_identifier(attrs["identifier"])
+            if pending is not None and not pending.is_active and pending.check_password(attrs["password"]):
+                raise serializers.ValidationError(INACTIVE_MESSAGE, code="inactive")
             raise serializers.ValidationError("Usuario o contraseña incorrectos.")
         attrs["user"] = user
         return attrs
+
+
+class ActivateSerializer(serializers.Serializer):
+    token = serializers.CharField()
+
+
+class EmailSerializer(serializers.Serializer):
+    email = serializers.EmailField()

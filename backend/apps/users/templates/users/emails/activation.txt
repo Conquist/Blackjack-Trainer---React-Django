@@ -1,0 +1,12 @@
+{% autoescape off %}Hola, {{ user.username }}:
+
+Gracias por registrarte en Blackjack Trainer. Para activar tu cuenta, abre este enlace:
+
+{{ link }}
+
+El enlace caduca en 24 horas. Si ha caducado, puedes pedir uno nuevo desde la pantalla de inicio de sesión.
+
+Si no has creado tú la cuenta, ignora este mensaje.
+
+Blackjack Trainer · solo fichas virtuales, nunca dinero real.
+{% endautoescape %}

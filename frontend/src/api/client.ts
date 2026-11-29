@@ -15,6 +15,8 @@ import type {
   TrainingMode,
   TrainingProgress,
   BalanceSeries,
+  DetailResponse,
+  ResetPasswordPayload,
   TrainingSession,
   TrainingSettings,
   User,
@@ -23,13 +25,18 @@ import type {
 // Por defecto, mismo origen: en desarrollo el proxy de Vite y en Docker nginx llevan /api a Django.
 const API_URL = import.meta.env.VITE_API_URL ?? '/api'
 
-/** Error de la API con su código HTTP y, si los hay, los mensajes de validación por campo. */
+/**
+ * Error de la API con su código HTTP, los mensajes de validación por campo (si los hay) y el
+ * código de error de la cuenta (`code`, p. ej. "inactive"), que no es un campo.
+ */
 export class ApiError extends Error {
   readonly status: number
   readonly fields: FieldErrors
+  readonly code: string | null
 
   constructor(status: number, body: unknown) {
-    const fields = body && typeof body === 'object' && !('detail' in body) ? (body as FieldErrors) : {}
+    const { code, ...rest } = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
+    const fields = body && typeof body === 'object' && !('detail' in body) ? (rest as FieldErrors) : {}
     const detail =
       body && typeof body === 'object' && 'detail' in body ? String((body as { detail: unknown }).detail) : null
     // Sin "detail" (errores por campo de DRF), se muestra el primero de ellos.
@@ -38,6 +45,7 @@ export class ApiError extends Error {
     this.name = 'ApiError'
     this.status = status
     this.fields = fields
+    this.code = typeof code === 'string' ? code : null
   }
 }
 
@@ -80,7 +88,13 @@ export const api = {
   auth: {
     me: () => get<User>('/users/me/'),
     login: (payload: LoginPayload) => post<User>('/users/login/', payload),
+    /** Crea la cuenta inactiva y envía el email de activación (no inicia sesión). */
     register: (payload: RegisterPayload) => post<User>('/users/register/', payload),
+    activate: (token: string) => post<DetailResponse>('/users/activate/', { token }),
+    resendActivation: (email: string) => post<DetailResponse>('/users/activation/resend/', { email }),
+    /** Responde igual exista o no la cuenta. */
+    forgotPassword: (email: string) => post<DetailResponse>('/users/password/forgot/', { email }),
+    resetPassword: (payload: ResetPasswordPayload) => post<DetailResponse>('/users/password/reset/', payload),
     logout: () => post<void>('/users/logout/'),
     reload: () => post<User>('/users/reload/'),
   },

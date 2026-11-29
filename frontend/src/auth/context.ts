@@ -8,6 +8,7 @@ export type AuthState =
 
 export type AuthValue = AuthState & {
   login: (payload: LoginPayload) => Promise<void>
+  /** Crea la cuenta (inactiva): no inicia sesión. */
   register: (payload: RegisterPayload) => Promise<void>
   logout: () => Promise<void>
   /** Actualiza el saldo mostrado tras una jugada (la API lo devuelve en cada respuesta de la mesa). */

@@ -249,6 +249,23 @@ export interface RegisterPayload {
   accept_terms: boolean
 }
 
+/** Respuesta con un mensaje (activación, reenvío y recuperación de contraseña). */
+export interface DetailResponse {
+  detail: string
+}
+
+/**
+ * Códigos de error de la cuenta: `inactive` (login sin activar), `invalid`/`expired`/`used`
+ * (enlace de activación) e `invalid_token` (enlace de recuperación de contraseña).
+ */
+export type AccountErrorCode = 'inactive' | 'invalid' | 'expired' | 'used' | 'invalid_token'
+
+export interface ResetPasswordPayload {
+  uid: string
+  token: string
+  password: string
+}
+
 /** Errores de validación de DRF: mensajes por campo (o en `non_field_errors`). */
 export type FieldErrors = Partial<Record<string, string[]>>
 

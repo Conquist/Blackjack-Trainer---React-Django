@@ -1,6 +1,8 @@
 import { Route, Routes } from 'react-router-dom'
 import { GuestOnly, RequireAuth } from './auth/RequireAuth'
 import { AppLayout } from './components/layout/AppLayout'
+import { ActivatePage } from './pages/ActivatePage'
+import { CheckEmailPage } from './pages/CheckEmailPage'
 import { HomePage } from './pages/HomePage'
 import { LearnPage } from './pages/LearnPage'
 import { LoginPage } from './pages/LoginPage'
@@ -17,6 +19,9 @@ export function AppRoutes() {
         <Route path="login" element={<LoginPage />} />
         <Route path="registro" element={<RegisterPage />} />
       </Route>
+      {/* Enlaces de los emails: se abren con o sin sesión y sin esperar a comprobarla. */}
+      <Route path="revisa-tu-correo" element={<CheckEmailPage />} />
+      <Route path="activar/:token" element={<ActivatePage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
