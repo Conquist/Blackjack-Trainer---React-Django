@@ -1,0 +1,36 @@
+# Producción: override de docker-compose.yml.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# - Sin Mailpit: el correo sale por el SMTP de EMAIL_* (.env).
+# - Solo se publica nginx, y solo en 127.0.0.1: delante va el proxy con TLS del servidor.
+#   El backend y MySQL solo son accesibles desde la red interna de Docker.
+# - Las variables críticas son obligatorias: `config` y `up` fallan si faltan o están vacías.
+# - DEBUG=0 y cookies Secure fijos. Además, settings no arranca con secretos inseguros.
+
+services:
+  db:
+    ports: !reset []
+    environment:
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env (contraseña de MySQL de la app)}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env}
+
+  # Mailpit solo arranca con --profile mail (nunca con el `up` normal de producción).
+  mailpit:
+    profiles: [mail]
+    ports: !reset []
+
+  backend:
+    ports: !reset []
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECURE_COOKIES: "1"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Define DJANGO_SECRET_KEY en .env (mira el README, Despliegue en producción)}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?Define DJANGO_ALLOWED_HOSTS en .env (el dominio público)}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:?Define CSRF_TRUSTED_ORIGINS en .env (https://tu-dominio)}
+      DJANGO_DB_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env (contraseña de MySQL de la app)}
+    depends_on: !override
+      db:
+        condition: service_healthy
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:80"

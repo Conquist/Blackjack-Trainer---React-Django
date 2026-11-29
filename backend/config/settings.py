@@ -23,12 +23,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-dev-only-i_)fsb8_0(_9ewpkcwuma7#kkp+20=5p@x-(&mr@5lgduoj_vm")
+DEV_SECRET_KEY = "django-insecure-dev-only-i_)fsb8_0(_9ewpkcwuma7#kkp+20=5p@x-(&mr@5lgduoj_vm"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", DEV_SECRET_KEY)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = [
+    host.strip() for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()
+]
 
 
 # Application definition
@@ -115,6 +118,33 @@ elif DB_ENGINE == "mysql":
     }
 else:
     raise ImproperlyConfigured(f"DJANGO_DB_ENGINE debe ser 'sqlite' o 'mysql', no {DB_ENGINE!r}.")
+
+
+# En producción (DEBUG=False) no se arranca con secretos inseguros. En desarrollo no se comprueba.
+# Valores de plantilla o de desarrollo conocidos: la de settings, la de .env.example y
+# docker-compose.yml, y la contraseña de MySQL por defecto de docker-compose.yml.
+INSECURE_SECRET_KEYS = {DEV_SECRET_KEY, "cambia-esto-en-produccion"}
+INSECURE_DB_PASSWORDS = {"", "blackjack-dev"}
+SECRET_KEY_MIN_LENGTH = 50
+
+
+def check_production_secrets():
+    errors = []
+    if SECRET_KEY in INSECURE_SECRET_KEYS or len(SECRET_KEY) < SECRET_KEY_MIN_LENGTH:
+        errors.append(
+            f"DJANGO_SECRET_KEY: hace falta una clave propia de al menos {SECRET_KEY_MIN_LENGTH} caracteres "
+            "(ni vacía, ni la de desarrollo, ni la de la plantilla)."
+        )
+    if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
+        errors.append("DJANGO_ALLOWED_HOSTS: indica los dominios de la app, sin '*'.")
+    if DB_ENGINE == "mysql" and DATABASES["default"]["PASSWORD"] in INSECURE_DB_PASSWORDS:
+        errors.append("DJANGO_DB_PASSWORD: la contraseña de MySQL no puede estar vacía ni ser la de desarrollo.")
+    if errors:
+        raise ImproperlyConfigured("Configuración insegura con DEBUG=False:\n- " + "\n- ".join(errors))
+
+
+if not DEBUG:
+    check_production_secrets()
 
 
 # Password validation

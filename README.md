@@ -93,7 +93,7 @@ docker compose down -v                                  # para y borra la BD
 docker compose --profile test run --rm --build backend-tests   # suite del backend contra MySQL
 ```
 
-Si los puertos 8000 u 8080 están ocupados: `BACKEND_PORT=9000 FRONTEND_PORT=9080 docker compose up -d`. Para producción, define `DJANGO_SECRET_KEY` y las contraseñas de MySQL en el `.env` junto a `docker-compose.yml` (no se sube al repo).
+Si los puertos 8000 u 8080 están ocupados: `BACKEND_PORT=9000 FRONTEND_PORT=9080 docker compose up -d`. Este compose es para desarrollo (DEBUG=1, Mailpit, todos los puertos publicados). Para un servidor, mira [Despliegue en producción](#despliegue-en-producción).
 
 ### Correo: activación de cuenta y recuperación de contraseña
 
@@ -132,6 +132,48 @@ docker compose exec backend python manage.py loaddata /tmp/datos.json
 ```
 
 La academia se queda fuera del volcado (`-e academy`): el entrypoint ya la carga con `seed_academy` y ningún otro dato apunta a ella. Probado con una copia de los datos reales: usuarios, movimientos, rondas e intentos llegan completos. Si aparece un error de email duplicado, revisa que no haya dos usuarios con el email vacío (MySQL no admite índices únicos parciales y ahora solo se permite uno). Comprueba el resultado con `docker compose exec backend python manage.py shell -c "from apps.users.models import User; print(User.objects.count())"` y borra `datos.json` cuando acabes (lleva los hashes de las contraseñas). El volumen viejo se elimina con `docker volume rm blackjack-trainer_sqlite_data`.
+
+## Despliegue en producción
+
+En producción se usa `docker-compose.yml` con el override `docker-compose.prod.yml`. Respecto al de desarrollo cambia esto:
+
+- **Sin Mailpit.** El correo sale por un SMTP real y el backend no depende de Mailpit.
+- **Solo se publica nginx, y solo en `127.0.0.1:8080`.** El backend y MySQL no publican ningún puerto: solo se llega a ellos por la red interna de Docker. Delante tiene que ir un proxy con TLS (Caddy, nginx del servidor, Traefik...) que reenvíe a `127.0.0.1:8080` y mande `X-Forwarded-Proto: https`.
+- **DEBUG=0 y cookies `Secure`, fijos.**
+- **Variables obligatorias.** Si falta alguna o está vacía, `docker compose` no arranca y dice cuál es.
+- **Secretos comprobados.** Con DEBUG=0, Django no arranca si la `DJANGO_SECRET_KEY` está vacía, es la de desarrollo o la de la plantilla (`cambia-esto-en-produccion`) o tiene menos de 50 caracteres. Tampoco si `DJANGO_ALLOWED_HOSTS` está vacío o lleva `*`, ni si la contraseña de MySQL está vacía o es la de desarrollo (`blackjack-dev`).
+
+### 1. Generar la SECRET_KEY
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(64))"
+```
+
+Da 86 caracteres sin `$`. No uses claves con `$`, porque docker compose lo interpreta como una variable dentro de `.env`. Genera también así las contraseñas de MySQL.
+
+### 2. Rellenar el `.env`
+
+Copia `.env.example` a `.env` en el servidor (no se sube al repo) y rellena:
+
+| Variable | Valor |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | La clave generada en el paso 1 (obligatoria) |
+| `DJANGO_ALLOWED_HOSTS` | El dominio público, p. ej. `tudominio.com` (obligatoria) |
+| `CSRF_TRUSTED_ORIGINS` | El origen público con https, p. ej. `https://tudominio.com` (obligatoria) |
+| `MYSQL_PASSWORD` | Contraseña de MySQL de la app (obligatoria) |
+| `MYSQL_ROOT_PASSWORD` | Contraseña de root de MySQL (obligatoria) |
+| `FRONTEND_URL` | `https://tudominio.com`: los enlaces de los emails de activación y recuperación |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | El SMTP real. Sin él, los emails de activación no salen |
+
+`MYSQL_PASSWORD` y `MYSQL_ROOT_PASSWORD` solo se aplican la primera vez que MySQL crea el volumen `mysql_data`. Si después las cambias en `.env`, cámbialas también dentro de MySQL.
+
+### 3. Arrancar
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+Para comprobar la configuración sin arrancar nada: `docker compose -f docker-compose.yml -f docker-compose.prod.yml config`. Los demás comandos (`ps`, `logs`, `exec`, `down`) llevan los mismos dos `-f`.
 
 ## Puesta en marcha sin Docker (desarrollo)
 

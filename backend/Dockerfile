@@ -29,7 +29,8 @@ COPY . .
 
 # Estáticos del admin (los sirve whitenoise). /data queda como punto de montaje opcional
 # (SQLite si se arranca sin MySQL), con el usuario sin privilegios como dueño.
-RUN DJANGO_DEBUG=0 python manage.py collectstatic --noinput \
+# DEBUG=1 solo para este paso: en el build no hay secretos y settings los exige con DEBUG=0.
+RUN DJANGO_DEBUG=1 python manage.py collectstatic --noinput \
     && useradd --create-home --uid 1000 app \
     && mkdir -p /data \
     && chown app:app /data
@@ -39,7 +40,7 @@ ENV DJANGO_DB_PATH=/data/db.sqlite3
 EXPOSE 8000
 
 HEALTHCHECK --interval=5s --timeout=3s --start-period=20s --retries=5 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/', timeout=3)"
+    CMD python docker/healthcheck.py
 
 ENTRYPOINT ["/app/docker/entrypoint.sh"]
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-"]
