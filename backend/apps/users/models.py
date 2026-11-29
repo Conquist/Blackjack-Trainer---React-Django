@@ -46,13 +46,9 @@ class User(AbstractUser):
                 condition=Q(experience_level__in=ExperienceLevel.values),
                 name="users_user_experience_level_valid",
             ),
-            # Email único sin distinguir mayúsculas. Se permite vacío (p. ej. superusuarios
-            # creados a mano); el registro exigirá email.
-            models.UniqueConstraint(
-                Lower("email"),
-                condition=~Q(email=""),
-                name="users_user_email_ci_unique",
-            ),
+            # Email único sin distinguir mayúsculas. Sin condición porque MySQL no admite
+            # índices únicos parciales: solo puede haber un usuario con el email vacío.
+            models.UniqueConstraint(Lower("email"), name="users_user_email_ci_unique"),
         ]
 
 

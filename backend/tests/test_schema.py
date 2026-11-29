@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from django.core.management import call_command
+from django.db import connection
 from django.db.migrations.loader import MigrationLoader
 
 PROJECT_APPS = ["users", "academy", "game", "training"]
@@ -23,6 +24,8 @@ def test_todas_las_apps_con_modelos_tienen_migraciones(db):
 
 
 def test_schema_sql_coincide_con_sqlmigrate(transactional_db):
+    if connection.vendor != "sqlite":
+        pytest.skip("docs/schema.sql está en el dialecto de SQLite")
     # transactional_db: en SQLite, sqlmigrate no puede ejecutarse dentro de una transacción.
     assert SCHEMA_SQL.exists(), "Falta docs/schema.sql: ejecuta manage.py export_schema"
     loader = MigrationLoader(None)

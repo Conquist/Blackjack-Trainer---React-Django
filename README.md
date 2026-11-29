@@ -15,7 +15,7 @@ Los usuarios (con su saldo virtual) viven en `apps/users`.
 
 - **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v4 + React Router
 - **Backend:** Django 6 + Django REST Framework + django-cors-headers
-- **Base de datos:** SQLite
+- **Base de datos:** MySQL 8 en Docker (driver `mysqlclient`, utf8mb4); SQLite en el desarrollo local sin Docker
 - **Contenedores:** Docker + Docker Compose (gunicorn + whitenoise en el backend, nginx en el frontend)
 - **Control de versiones:** Git
 
@@ -23,7 +23,8 @@ Los usuarios (con su saldo virtual) viven en `apps/users`.
 
 ```
 blackjack-trainer/
-├── docker-compose.yml        # Servicios backend y frontend + volumen de SQLite
+├── docker-compose.yml        # Servicios db (MySQL), backend y frontend + volumen de MySQL
+├── .env.example              # Variables de docker-compose (copiar a .env)
 ├── docs/
 │   ├── maqueta/              # Referencia visual obligatoria (HTML y capturas)
 │   ├── db.md                 # Modelo de datos: diagrama ER y decisiones
@@ -67,7 +68,8 @@ blackjack-trainer/
 Solo necesitas Docker Desktop (o Docker Engine con Compose v2). Desde la raíz del repo:
 
 ```bash
-docker compose up --build -d     # construye y arranca los dos servicios
+cp .env.example .env             # opcional en desarrollo: cambia las contraseñas
+docker compose up --build -d     # construye y arranca MySQL, backend y frontend
 ```
 
 - App: http://localhost:8080
@@ -76,8 +78,9 @@ docker compose up --build -d     # construye y arranca los dos servicios
 
 Cómo funciona:
 
+- **MySQL 8:** el servicio `db` (`mysql:8.4`, utf8mb4) guarda los datos en el volumen `mysql_data`. Tiene healthcheck y el backend no arranca hasta que la BD está `healthy`. Las credenciales salen de `.env` (`MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`); sin `.env` se usan valores de desarrollo. El puerto 3306 no se publica: para entrar, `docker compose exec db mysql -ublackjack -p blackjack`.
 - **Migraciones al arrancar:** el entrypoint del backend ejecuta `migrate` antes de lanzar gunicorn. Si la migración falla, el contenedor no arranca.
-- **Datos persistentes:** la base de datos vive en el volumen `sqlite_data` (`/data/db.sqlite3` dentro del contenedor). Sobrevive a `restart`, a `down` y a reconstruir las imágenes. Solo `docker compose down -v` la borra.
+- **Datos persistentes:** sobreviven a `restart`, a `down` y a reconstruir las imágenes. Solo `docker compose down -v` borra el volumen.
 - **Healthcheck:** Docker llama a `/api/health/` cada 5 s y el frontend no arranca hasta que el backend está `healthy` (lo ves con `docker compose ps`).
 - **Mismo origen:** nginx sirve la SPA y hace de proxy de `/api/`, `/admin/` y `/static/` hacia el backend, así que no hace falta CORS.
 
@@ -87,9 +90,38 @@ docker compose logs -f backend                          # logs de gunicorn
 docker compose exec backend python manage.py createsuperuser
 docker compose down                                     # para (conserva los datos)
 docker compose down -v                                  # para y borra la BD
+docker compose --profile test run --rm --build backend-tests   # suite del backend contra MySQL
 ```
 
-Si los puertos 8000 u 8080 están ocupados: `BACKEND_PORT=9000 FRONTEND_PORT=9080 docker compose up -d`. Para producción, define `DJANGO_SECRET_KEY` en el entorno o en un `.env` junto a `docker-compose.yml`.
+Si los puertos 8000 u 8080 están ocupados: `BACKEND_PORT=9000 FRONTEND_PORT=9080 docker compose up -d`. Para producción, define `DJANGO_SECRET_KEY` y las contraseñas de MySQL en el `.env` junto a `docker-compose.yml` (no se sube al repo).
+
+### Migrar los datos de SQLite a MySQL
+
+Hasta esta versión la BD de Docker era SQLite, en el volumen `<proyecto>_sqlite_data` (p. ej. `blackjack-trainer_sqlite_data`). Para llevar esos datos (o los de `backend/db.sqlite3`) a MySQL:
+
+```bash
+# 1. Exportar desde SQLite. Con la BD local (backend/db.sqlite3):
+cd backend && DJANGO_DB_ENGINE=sqlite .venv/bin/python manage.py dumpdata \
+  --natural-foreign --natural-primary \
+  -e contenttypes -e auth.permission -e admin.logentry -e sessions \
+  --indent 2 -o ../datos.json && cd ..
+#    O desde el volumen antiguo de Docker (imagen ya construida con este código):
+docker compose build backend
+docker run --rm -v blackjack-trainer_sqlite_data:/data -v "$PWD":/out \
+  -e DJANGO_DB_ENGINE=sqlite -e DJANGO_DB_PATH=/data/db.sqlite3 --entrypoint python \
+  blackjack-trainer-backend manage.py dumpdata \
+  --natural-foreign --natural-primary -e contenttypes -e auth.permission -e admin.logentry -e sessions \
+  --indent 2 -o /out/datos.json
+
+# 2. Arrancar MySQL y el backend (el entrypoint crea las tablas y carga la academia)
+docker compose up --build -d
+
+# 3. Cargar los datos en MySQL
+docker compose cp datos.json backend:/tmp/datos.json
+docker compose exec backend python manage.py loaddata /tmp/datos.json
+```
+
+Las lecciones de la academia van incluidas en el volcado; `loaddata` las sobrescribe con los mismos valores. Si aparece un error de email duplicado, revisa que no haya dos usuarios con el email vacío (MySQL no admite índices únicos parciales y ahora solo se permite uno). Comprueba el resultado con `docker compose exec backend python manage.py shell -c "from apps.users.models import User; print(User.objects.count())"` y borra `datos.json` cuando acabes (lleva los hashes de las contraseñas). El volumen viejo se elimina con `docker volume rm blackjack-trainer_sqlite_data`.
 
 ## Puesta en marcha sin Docker (desarrollo)
 

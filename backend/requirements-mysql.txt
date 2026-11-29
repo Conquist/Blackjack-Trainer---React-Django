@@ -1,0 +1,3 @@
+-r requirements.txt
+# Driver de MySQL (Docker). En local no hace falta: sin DJANGO_DB_ENGINE=mysql se usa SQLite.
+mysqlclient==2.3.2

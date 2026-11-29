@@ -95,6 +95,18 @@ CREATE INDEX "users_balancetransaction_round_id_327d7e20" ON "users_balancetrans
 CREATE INDEX "users_balancetransaction_user_id_bb0512bc" ON "users_balancetransaction" ("user_id");
 COMMIT;
 
+-- users.0003_email_unico_sin_condicion
+BEGIN;
+--
+-- Remove constraint users_user_email_ci_unique from model user
+--
+DROP INDEX "users_user_email_ci_unique";
+--
+-- Create constraint users_user_email_ci_unique on model user
+--
+CREATE UNIQUE INDEX "users_user_email_ci_unique" ON "users_user" ((LOWER("email")));
+COMMIT;
+
 -- academy.0001_initial
 BEGIN;
 --

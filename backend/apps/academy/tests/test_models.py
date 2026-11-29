@@ -1,5 +1,5 @@
 import pytest
-from django.db import IntegrityError, transaction
+from django.db import DataError, IntegrityError, transaction
 from django.db.models import ProtectedError
 
 from apps.academy.models import Lesson, Level
@@ -8,7 +8,9 @@ pytestmark = pytest.mark.django_db
 
 
 def assert_integrity_error(fn):
-    with pytest.raises(IntegrityError), transaction.atomic():
+    # SQLite da IntegrityError; el modo estricto de MySQL rechaza antes los valores fuera de
+    # rango o demasiado largos con DataError. En los dos casos la BD no guarda el dato.
+    with pytest.raises((IntegrityError, DataError)), transaction.atomic():
         fn()
 
 

@@ -76,9 +76,10 @@ class TestReglasEnLaApi:
         assert "surrender" in r.json()
 
     def test_la_bd_no_admite_otro_modo(self, user):
-        from django.db import IntegrityError, transaction
+        from django.db import DataError, IntegrityError, transaction
 
-        with pytest.raises(IntegrityError), transaction.atomic():
+        # MySQL (modo estricto) lo rechaza por largo con DataError; SQLite, por el CHECK.
+        with pytest.raises((IntegrityError, DataError)), transaction.atomic():
             GameSession.objects.create(user=user, surrender="a veces")
 
 

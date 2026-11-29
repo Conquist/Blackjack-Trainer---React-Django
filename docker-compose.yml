@@ -1,19 +1,52 @@
-# Blackjack Trainer: backend (Django + gunicorn) y frontend (nginx con la SPA).
+# Blackjack Trainer: MySQL (db), backend (Django + gunicorn) y frontend (nginx con la SPA).
+#   cp .env.example .env           → ajusta las contraseñas (opcional en desarrollo)
 #   docker compose up --build      → http://localhost:8080 (app) y http://localhost:8000/api/ (API)
 # Los puertos se cambian con BACKEND_PORT y FRONTEND_PORT.
+#   docker compose --profile test run --rm backend-tests   → suite del backend contra MySQL
+
+x-db-env: &db-env
+  DJANGO_DB_ENGINE: mysql
+  DJANGO_DB_HOST: db
+  DJANGO_DB_PORT: "3306"
+  DJANGO_DB_NAME: ${MYSQL_DATABASE:-blackjack}
+  DJANGO_DB_USER: ${MYSQL_USER:-blackjack}
+  DJANGO_DB_PASSWORD: ${MYSQL_PASSWORD:-blackjack-dev}
 
 services:
-  backend:
-    build: ./backend
+  db:
+    image: mysql:8.4
     environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-blackjack}
+      MYSQL_USER: ${MYSQL_USER:-blackjack}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-blackjack-dev}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root-dev}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes:
+      - mysql_data:/var/lib/mysql  # los datos sobreviven a reinicios y recreaciones
+      - ./backend/docker/mysql-init.sh:/docker-entrypoint-initdb.d/10-permisos-tests.sh:ro
+    healthcheck:
+      # Pregunta como el usuario de la app: solo responde cuando la BD ya está creada.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    environment:
+      <<: *db-env
       DJANGO_DEBUG: "0"
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-cambia-esto-en-produccion}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
-      DJANGO_DB_PATH: /data/db.sqlite3
-    volumes:
-      - sqlite_data:/data  # la BD SQLite sobrevive a reinicios y recreaciones
     ports:
       - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
@@ -28,5 +61,22 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Suite del backend contra MySQL (no arranca con `up`: solo con --profile test).
+  backend-tests:
+    profiles: [test]
+    build:
+      context: ./backend
+      target: test
+    environment:
+      <<: *db-env
+    volumes:
+      # Algunos tests leen archivos de la raíz del repo (BACKEND_DIR.parent = /).
+      - ./docs:/docs:ro
+      - ./.env.example:/.env.example:ro
+      - ./.gitignore:/.gitignore:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
-  sqlite_data:
+  mysql_data:
