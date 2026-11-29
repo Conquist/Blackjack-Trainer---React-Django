@@ -353,7 +353,7 @@ export function createFakeBackend(
       }
       u.password = String(body.password)
       state.usedResetTokens.push(String(body.token))
-      return json(200, { detail: 'Contraseña cambiada. Ya puedes iniciar sesión.' })
+      return json(200, { detail: 'Contraseña cambiada. Ya puedes iniciar sesión con la nueva.' })
     }
     if (method === 'POST' && path === '/api/users/logout/') {
       if (!state.current) return json(401, { detail: 'No autenticado.' })

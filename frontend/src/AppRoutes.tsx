@@ -3,6 +3,7 @@ import { GuestOnly, RequireAuth } from './auth/RequireAuth'
 import { AppLayout } from './components/layout/AppLayout'
 import { ActivatePage } from './pages/ActivatePage'
 import { CheckEmailPage } from './pages/CheckEmailPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LearnPage } from './pages/LearnPage'
 import { LoginPage } from './pages/LoginPage'
@@ -10,6 +11,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { PlayPage } from './pages/PlayPage'
 import { ProgressPage } from './pages/ProgressPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { TrainPage } from './pages/TrainPage'
 
 export function AppRoutes() {
@@ -22,6 +24,8 @@ export function AppRoutes() {
       {/* Enlaces de los emails: se abren con o sin sesión y sin esperar a comprobarla. */}
       <Route path="revisa-tu-correo" element={<CheckEmailPage />} />
       <Route path="activar/:token" element={<ActivatePage />} />
+      <Route path="recuperar" element={<ForgotPasswordPage />} />
+      <Route path="restablecer/:uid/:token" element={<ResetPasswordPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />

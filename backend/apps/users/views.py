@@ -2,7 +2,12 @@ import logging
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model, login, logout
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.decorators import api_view
@@ -12,12 +17,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .authentication import SessionAuthentication401
-from .emails import send_activation_email
+from .emails import send_activation_email, send_password_reset_email
 from .models import BalanceTransaction
 from .serializers import (
     ActivateSerializer,
     EmailSerializer,
     LoginSerializer,
+    PasswordResetSerializer,
     RegisterSerializer,
     UserSerializer,
 )
@@ -52,12 +58,17 @@ class RegisterView(CsrfProtectedAnonymousView):
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
-def send_activation_email_safely(user):
-    """Si el servidor de correo falla, la cuenta queda creada y se puede pedir otro enlace."""
+def send_safely(send, user):
+    """Si el servidor de correo falla, la respuesta no cambia (se puede pedir otro enlace)
+    y el error queda en el log."""
     try:
-        send_activation_email(user)
+        send(user)
     except Exception:
-        logger.exception("No se ha podido enviar el email de activación a %s", user.pk)
+        logger.exception("No se ha podido enviar el email (%s) al usuario %s", send.__name__, user.pk)
+
+
+def send_activation_email_safely(user):
+    send_safely(send_activation_email, user)
 
 
 ACTIVATION_ERRORS = {
@@ -95,6 +106,55 @@ class ResendActivationView(CsrfProtectedAnonymousView):
         if user is not None:
             send_activation_email_safely(user)
         return Response({"detail": RESEND_DETAIL})
+
+
+FORGOT_DETAIL = "Si el email corresponde a una cuenta, te hemos enviado un enlace para restablecer la contraseña."
+RESET_INVALID = {"detail": "El enlace no es válido o ha caducado. Pide uno nuevo.", "code": "invalid_token"}
+
+
+class ForgotPasswordView(CsrfProtectedAnonymousView):
+    """Responde lo mismo exista o no el email. Solo se envía a cuentas activas."""
+
+    def post(self, request):
+        serializer = EmailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = (
+            get_user_model()
+            .objects.filter(email__iexact=serializer.validated_data["email"], is_active=True)
+            .first()
+        )
+        if user is not None:
+            send_safely(send_password_reset_email, user)
+        return Response({"detail": FORGOT_DETAIL})
+
+
+def user_from_uid(uid):
+    try:
+        pk = force_str(urlsafe_base64_decode(uid))
+        return get_user_model().objects.filter(pk=int(pk)).first()
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+class PasswordResetView(CsrfProtectedAnonymousView):
+    """Fija la contraseña con el enlace del email. El token de Django depende del hash de la
+    contraseña y del último login, así que deja de valer en cuanto se usa; caduca a la hora
+    (PASSWORD_RESET_TIMEOUT). Cambiar la contraseña cierra las sesiones abiertas."""
+
+    def post(self, request):
+        serializer = PasswordResetSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        user = user_from_uid(data["uid"])
+        if user is None or not user.is_active or not default_token_generator.check_token(user, data["token"]):
+            return Response(RESET_INVALID, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            validate_password(data["password"], user=user)
+        except DjangoValidationError as e:
+            return Response({"password": list(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        user.set_password(data["password"])
+        user.save(update_fields=["password"])
+        return Response({"detail": "Contraseña cambiada. Ya puedes iniciar sesión con la nueva."})
 
 
 class LoginView(CsrfProtectedAnonymousView):

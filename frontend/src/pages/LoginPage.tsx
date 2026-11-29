@@ -12,7 +12,6 @@ export function LoginPage() {
   const [remember, setRemember] = useState(true)
   const [errors, setErrors] = useState<string[]>([])
   const [inactive, setInactive] = useState(false)
-  const [notice, setNotice] = useState('')
   const [sending, setSending] = useState(false)
 
   async function onSubmit(e: FormEvent) {
@@ -64,15 +63,10 @@ export function LoginPage() {
           <Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)}>
             Recordarme
           </Checkbox>
-          <button type="button" className={linkClass} onClick={() => setNotice('Te enviaríamos un email para restablecerla.')}>
+          <Link to="/recuperar" className={linkClass}>
             ¿Olvidaste tu contraseña?
-          </button>
+          </Link>
         </div>
-        {notice && (
-          <p role="status" className="text-[0.86rem] text-muted">
-            {notice}
-          </p>
-        )}
         <button type="submit" className={submitClass} disabled={sending}>
           Entrar
         </button>

@@ -95,6 +95,16 @@ docker compose --profile test run --rm --build backend-tests   # suite del backe
 
 Si los puertos 8000 u 8080 están ocupados: `BACKEND_PORT=9000 FRONTEND_PORT=9080 docker compose up -d`. Para producción, define `DJANGO_SECRET_KEY` y las contraseñas de MySQL en el `.env` junto a `docker-compose.yml` (no se sube al repo).
 
+### Correo: activación de cuenta y recuperación de contraseña
+
+Al registrarse, la cuenta queda inactiva hasta abrir el enlace del email (caduca en 24 h). «¿Olvidaste tu contraseña?» envía un enlace de un solo uso que caduca en 1 h.
+
+- **En Docker** los emails van a **Mailpit**, que los guarda sin enviarlos fuera: ábrelos en http://localhost:8025 (`MAILPIT_PORT`).
+- **Sin Docker** (`runserver`) se imprimen en la terminal del backend. Los enlaces apuntan a `FRONTEND_URL` (por defecto http://localhost:5173).
+- **SMTP real:** en `.env`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS=1`, `DEFAULT_FROM_EMAIL` y la `FRONTEND_URL` pública. Sin Docker, además `DJANGO_EMAIL_BACKEND=smtp`.
+
+Las cuentas creadas antes de este cambio siguen activas. Para activar una a mano: `docker compose exec backend python manage.py shell -c "from apps.users.models import User; User.objects.filter(username='NOMBRE').update(is_active=True)"`.
+
 ### Migrar los datos de SQLite a MySQL
 
 Hasta esta versión la BD de Docker era SQLite, en el volumen `<proyecto>_sqlite_data` (p. ej. `blackjack-trainer_sqlite_data`). Para llevar esos datos (o los de `backend/db.sqlite3`) a MySQL:
@@ -103,14 +113,14 @@ Hasta esta versión la BD de Docker era SQLite, en el volumen `<proyecto>_sqlite
 # 1. Exportar desde SQLite. Con la BD local (backend/db.sqlite3):
 cd backend && DJANGO_DB_ENGINE=sqlite .venv/bin/python manage.py dumpdata \
   --natural-foreign --natural-primary \
-  -e contenttypes -e auth.permission -e admin.logentry -e sessions \
+  -e contenttypes -e auth.permission -e admin.logentry -e sessions -e academy \
   --indent 2 -o ../datos.json && cd ..
 #    O desde el volumen antiguo de Docker (imagen ya construida con este código):
 docker compose build backend
 docker run --rm -v blackjack-trainer_sqlite_data:/data -v "$PWD":/out \
   -e DJANGO_DB_ENGINE=sqlite -e DJANGO_DB_PATH=/data/db.sqlite3 --entrypoint python \
   blackjack-trainer-backend manage.py dumpdata \
-  --natural-foreign --natural-primary -e contenttypes -e auth.permission -e admin.logentry -e sessions \
+  --natural-foreign --natural-primary -e contenttypes -e auth.permission -e admin.logentry -e sessions -e academy \
   --indent 2 -o /out/datos.json
 
 # 2. Arrancar MySQL y el backend (el entrypoint crea las tablas y carga la academia)
@@ -121,7 +131,7 @@ docker compose cp datos.json backend:/tmp/datos.json
 docker compose exec backend python manage.py loaddata /tmp/datos.json
 ```
 
-Las lecciones de la academia van incluidas en el volcado; `loaddata` las sobrescribe con los mismos valores. Si aparece un error de email duplicado, revisa que no haya dos usuarios con el email vacío (MySQL no admite índices únicos parciales y ahora solo se permite uno). Comprueba el resultado con `docker compose exec backend python manage.py shell -c "from apps.users.models import User; print(User.objects.count())"` y borra `datos.json` cuando acabes (lleva los hashes de las contraseñas). El volumen viejo se elimina con `docker volume rm blackjack-trainer_sqlite_data`.
+La academia se queda fuera del volcado (`-e academy`): el entrypoint ya la carga con `seed_academy` y ningún otro dato apunta a ella. Probado con una copia de los datos reales: usuarios, movimientos, rondas e intentos llegan completos. Si aparece un error de email duplicado, revisa que no haya dos usuarios con el email vacío (MySQL no admite índices únicos parciales y ahora solo se permite uno). Comprueba el resultado con `docker compose exec backend python manage.py shell -c "from apps.users.models import User; print(User.objects.count())"` y borra `datos.json` cuando acabes (lleva los hashes de las contraseñas). El volumen viejo se elimina con `docker volume rm blackjack-trainer_sqlite_data`.
 
 ## Puesta en marcha sin Docker (desarrollo)
 
@@ -200,8 +210,12 @@ Si cambias un modelo: `python manage.py makemigrations`, `python manage.py migra
 |---|---|---|
 | GET | `/api/health/` | Comprueba que la API responde |
 | GET | `/api/users/csrf/` | Entrega la cookie `csrftoken` |
-| POST | `/api/users/register/` | Registro (usuario, email, contraseña, nivel, `accept_terms`); inicia sesión |
-| POST | `/api/users/login/` | Login con usuario o email; `remember: false` caduca al cerrar el navegador |
+| POST | `/api/users/register/` | Registro (usuario, email, contraseña, nivel, `accept_terms`): crea la cuenta inactiva y envía el email de activación; no inicia sesión |
+| POST | `/api/users/activate/` | Activa la cuenta con el token del enlace (`{token}`); 400 con `code` `invalid`, `expired` (más de 24 h) o `used` |
+| POST | `/api/users/activation/resend/` | Reenvía el email de activación (`{email}`); responde igual exista o no la cuenta |
+| POST | `/api/users/password/forgot/` | Envía el enlace para restablecer la contraseña (`{email}`); responde igual exista o no la cuenta |
+| POST | `/api/users/password/reset/` | Fija la contraseña nueva (`{uid, token, password}`); enlace de un solo uso que caduca en 1 h |
+| POST | `/api/users/login/` | Login con usuario o email; `remember: false` caduca al cerrar el navegador. Una cuenta sin activar da 400 con `code: "inactive"` |
 | POST | `/api/users/logout/` | Cierra la sesión (requiere sesión) |
 | GET | `/api/users/me/` | Usuario actual y saldo (401 sin sesión) |
 | GET | `/api/game/rules/` | Reglas de mesa por defecto |
@@ -216,7 +230,8 @@ Si cambias un modelo: `python manage.py makemigrations`, `python manage.py migra
 
 Los valores por defecto sirven para desarrollo local. Para cambiarlos:
 
-- **Backend:** variables de entorno descritas en `backend/.env.example` (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `DJANGO_DB_PATH`).
+- **Docker:** variables de `.env` en la raíz (plantilla en `.env.example`): contraseñas de MySQL, puertos y SMTP.
+- **Backend sin Docker:** variables de entorno descritas en `backend/.env.example` (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `DJANGO_DB_ENGINE` y `DJANGO_DB_*`, `DJANGO_EMAIL_BACKEND` y `EMAIL_*`, `FRONTEND_URL`).
 - **Frontend:** por defecto llama a `/api` en el mismo origen (el proxy de Vite lo lleva a `http://localhost:8000`), así la cookie de sesión y el CSRF funcionan igual que en Docker. Solo si necesitas otra URL, copia `frontend/.env.example` a `frontend/.env` y ajusta `VITE_API_URL`.
 
 ## Comandos útiles
@@ -224,7 +239,7 @@ Los valores por defecto sirven para desarrollo local. Para cambiarlos:
 ```bash
 # Backend
 .venv/bin/pytest                 # tests (pytest + pytest-django), sin los de Docker
-.venv/bin/pytest -m docker       # integración con Docker (~1 min: build, healthcheck, persistencia)
+.venv/bin/pytest -m docker       # integración con Docker (~3 min: build, MySQL, Mailpit, persistencia y la suite contra MySQL)
 python manage.py export_schema   # regenera docs/schema.sql tras migrar
 python manage.py seed_academy    # carga o actualiza la academia y retira lo que ya no está (Docker lo hace al arrancar)
 python manage.py makemigrations  # tras cambiar modelos
