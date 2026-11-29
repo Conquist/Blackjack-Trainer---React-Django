@@ -88,4 +88,14 @@ describe('Pantalla /login', () => {
     expect(await screen.findByRole('heading', { name: 'Revisa tu correo' })).toBeInTheDocument()
     expect(screen.getByText('nuevo@example.com')).toBeInTheDocument()
   })
+
+  it('enlaza con la recuperación de contraseña', async () => {
+    createFakeBackend()
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.click(await screen.findByRole('link', { name: '¿Olvidaste tu contraseña?' }))
+
+    expect(await screen.findByRole('heading', { name: 'Recupera tu contraseña' })).toBeInTheDocument()
+  })
 })
