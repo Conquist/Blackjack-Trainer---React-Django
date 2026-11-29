@@ -29,7 +29,8 @@ describe('Pantalla /registro', () => {
     expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '/login')
   })
 
-  it('crea la cuenta con el nivel elegido y entra en la aplicación', async () => {
+  // Cambio de requisito (sprint 2, fase 3): la cuenta se activa por email antes de entrar.
+  it('crea la cuenta con el nivel elegido y pide revisar el correo sin iniciar sesión', async () => {
     const backend = createFakeBackend()
     const user = userEvent.setup()
     renderApp('/registro')
@@ -39,7 +40,8 @@ describe('Pantalla /registro', () => {
     await user.click(screen.getByRole('checkbox', { name: /18 años/ }))
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 
-    expect(await screen.findByRole('heading', { name: /Aprende a jugar/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Revisa tu correo' })).toBeInTheDocument()
+    expect(screen.getByText('contador21@example.com')).toBeInTheDocument()
     expect(backend.requestsTo('/api/users/register/')[0].body).toEqual({
       username: 'contador21',
       email: 'contador21@example.com',
@@ -47,6 +49,8 @@ describe('Pantalla /registro', () => {
       experience_level: 'counter',
       accept_terms: true,
     })
+    expect(backend.state.current).toBeNull()
+    expect(backend.state.outbox).toEqual([{ to: 'contador21@example.com', kind: 'activation', link: '/activar/act-1' }])
   })
 
   it('no envía el registro sin aceptar la casilla de edad y términos', async () => {

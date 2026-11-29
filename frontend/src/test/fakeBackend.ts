@@ -51,7 +51,24 @@ export interface FakeUser {
   password: string
   experience_level: 'none' | 'basic' | 'counter'
   virtual_balance: string
+  /** Cuenta activada por email (por defecto, sí). */
+  is_active: boolean
 }
+
+/**
+ * Email enviado por el backend falso. Los enlaces usan tokens legibles: `/activar/act-<id>` y
+ * `/restablecer/u<id>/reset-<id>`. Un token de activación que empiece por `caducado` da «caducado».
+ */
+export interface FakeEmail {
+  to: string
+  kind: 'activation' | 'reset'
+  link: string
+}
+
+export const ACTIVATION_SENT = 'Si hay una cuenta pendiente de activar con ese email, te hemos enviado un enlace nuevo.'
+export const RESET_SENT = 'Si el email corresponde a una cuenta, te hemos enviado un enlace para restablecer la contraseña.'
+const INACTIVE_LOGIN = 'Tu cuenta aún no está activada. Revisa tu correo y abre el enlace de activación.'
+const INVALID_EMAIL = ['Introduzca una dirección de correo electrónico válida.']
 
 export interface RecordedRequest {
   method: string
@@ -69,7 +86,8 @@ const json = (status: number, body?: unknown) =>
     headers: { 'Content-Type': 'application/json' },
   })
 
-const publicUser = ({ password: _password, ...u }: FakeUser) => u
+const publicUser = ({ password: _password, is_active: _active, ...u }: FakeUser) => u
+const validEmail = (email: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
 
 const lessonSummary = ({ slug, title, order, reading_minutes }: FakeLesson) => ({ slug, title, order, reading_minutes })
 
@@ -120,6 +138,7 @@ export function createFakeBackend(
     password: 'una-clave-larga-123',
     experience_level: 'basic',
     virtual_balance: '1000.00',
+    is_active: true,
     ...u,
   }))
   const state = {
@@ -132,6 +151,10 @@ export function createFakeBackend(
       rules: { ...defaultRules, ...opts.game?.rules } as TableRules,
       round: opts.game?.round ?? null,
     },
+    /** Emails «enviados» (activación y recuperación de contraseña). */
+    outbox: [] as FakeEmail[],
+    /** Enlaces de recuperación ya usados. */
+    usedResetTokens: [] as string[],
     /** Tras borrar las estadísticas, Progresar responde como a un usuario sin datos. */
     statsReset: false,
     training: {
@@ -264,6 +287,7 @@ export function createFakeBackend(
       if (!u || u.password !== body.password) {
         return json(400, { non_field_errors: ['Usuario o contraseña incorrectos.'] })
       }
+      if (!u.is_active) return json(400, { non_field_errors: [INACTIVE_LOGIN], code: 'inactive' })
       state.current = u
       return json(200, publicUser(u))
     }
@@ -289,10 +313,47 @@ export function createFakeBackend(
         password: String(body.password),
         experience_level: (body.experience_level as FakeUser['experience_level']) ?? 'basic',
         virtual_balance: '1000.00',
+        is_active: false,
       }
       state.users.push(u)
-      state.current = u
+      state.outbox.push({ to: u.email, kind: 'activation', link: `/activar/act-${u.id}` })
       return json(201, publicUser(u))
+    }
+    const byEmail = (email: unknown) => state.users.find((x) => x.email.toLowerCase() === String(email ?? '').toLowerCase())
+    if (method === 'POST' && path === '/api/users/activate/') {
+      const token = String(body.token ?? '')
+      if (token.startsWith('caducado')) {
+        return json(400, { detail: 'El enlace de activación ha caducado. Pide uno nuevo.', code: 'expired' })
+      }
+      const u = state.users.find((x) => token === `act-${x.id}`)
+      if (!u) return json(400, { detail: 'El enlace de activación no es válido.', code: 'invalid' })
+      if (u.is_active) return json(400, { detail: 'Esta cuenta ya está activada. Inicia sesión.', code: 'used' })
+      u.is_active = true
+      return json(200, { detail: 'Cuenta activada. Ya puedes iniciar sesión.' })
+    }
+    if (method === 'POST' && path === '/api/users/activation/resend/') {
+      if (!validEmail(String(body.email ?? ''))) return json(400, { email: INVALID_EMAIL })
+      const u = byEmail(body.email)
+      if (u && !u.is_active) state.outbox.push({ to: u.email, kind: 'activation', link: `/activar/act-${u.id}` })
+      return json(200, { detail: ACTIVATION_SENT })
+    }
+    if (method === 'POST' && path === '/api/users/password/forgot/') {
+      if (!validEmail(String(body.email ?? ''))) return json(400, { email: INVALID_EMAIL })
+      const u = byEmail(body.email)
+      if (u && u.is_active) state.outbox.push({ to: u.email, kind: 'reset', link: `/restablecer/u${u.id}/reset-${u.id}` })
+      return json(200, { detail: RESET_SENT })
+    }
+    if (method === 'POST' && path === '/api/users/password/reset/') {
+      const u = state.users.find((x) => body.uid === `u${x.id}` && body.token === `reset-${x.id}`)
+      if (!u || state.usedResetTokens.includes(String(body.token))) {
+        return json(400, { detail: 'El enlace no es válido o ha caducado. Pide uno nuevo.', code: 'invalid_token' })
+      }
+      if (String(body.password ?? '').length < 8) {
+        return json(400, { password: ['La contraseña es demasiado corta. Debe contener al menos 8 caracteres.'] })
+      }
+      u.password = String(body.password)
+      state.usedResetTokens.push(String(body.token))
+      return json(200, { detail: 'Contraseña cambiada. Ya puedes iniciar sesión.' })
     }
     if (method === 'POST' && path === '/api/users/logout/') {
       if (!state.current) return json(401, { detail: 'No autenticado.' })

@@ -68,4 +68,24 @@ describe('Pantalla /login', () => {
     renderApp('/login')
     expect(await screen.findByRole('heading', { name: /Aprende a jugar/ })).toBeInTheDocument()
   })
+
+  it('si la cuenta no está activada lo explica y lleva a reenviar el email', async () => {
+    createFakeBackend({ users: [{ username: 'nuevo', email: 'nuevo@example.com', is_active: false }] })
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.type(await screen.findByLabelText('Email o nombre de usuario'), 'nuevo@example.com')
+    await user.type(screen.getByLabelText('Contraseña'), PASSWORD)
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Tu cuenta aún no está activada. Revisa tu correo y abre el enlace de activación.',
+    )
+    expect(screen.getByRole('alert')).not.toHaveTextContent('inactive')
+
+    await user.click(screen.getByRole('link', { name: 'Reenviar el email de activación' }))
+
+    expect(await screen.findByRole('heading', { name: 'Revisa tu correo' })).toBeInTheDocument()
+    expect(screen.getByText('nuevo@example.com')).toBeInTheDocument()
+  })
 })

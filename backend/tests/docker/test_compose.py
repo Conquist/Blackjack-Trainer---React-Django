@@ -5,6 +5,7 @@ suite completa pasa contra MySQL.
 Lentos (build + varios arranques): se ejecutan aparte con `pytest -m docker`.
 Usan un proyecto y puertos propios para no tocar el stack de desarrollo."""
 
+import http.cookiejar
 import json
 import os
 import subprocess
@@ -23,7 +24,8 @@ ROOT = Path(__file__).resolve().parents[3]
 PROJECT = "bjt-test"
 BACKEND_URL = "http://localhost:18000"
 FRONTEND_URL = "http://localhost:18080"
-ENV = {**os.environ, "BACKEND_PORT": "18000", "FRONTEND_PORT": "18080"}
+MAILPIT_URL = "http://localhost:18025"
+ENV = {**os.environ, "BACKEND_PORT": "18000", "FRONTEND_PORT": "18080", "MAILPIT_PORT": "18025"}
 
 
 def compose(*args, check=True, timeout=600):
@@ -187,6 +189,38 @@ def test_la_suite_completa_pasa_contra_mysql():
     assert result.returncode == 0, result.stdout[-5000:] + result.stderr[-3000:]
     assert " passed" in result.stdout
     assert "failed" not in result.stdout.splitlines()[-1]
+
+
+def test_el_email_de_activacion_llega_a_mailpit():
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    opener.open(f"{FRONTEND_URL}/api/users/csrf/", timeout=5)
+    token = next(c.value for c in jar if c.name == "csrftoken")
+    payload = {
+        "username": "buzon",
+        "email": "buzon@example.com",
+        "password": "mesa-verde-2026",
+        "accept_terms": True,
+    }
+    req = urllib.request.Request(
+        f"{FRONTEND_URL}/api/users/register/",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json", "X-CSRFToken": token},
+        method="POST",
+    )
+    assert opener.open(req, timeout=10).status == 201
+
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        _, _, body = get(f"{MAILPIT_URL}/api/v1/search?query=to:buzon@example.com")
+        messages = json.loads(body)["messages"]
+        if messages:
+            break
+        time.sleep(0.5)
+    assert messages, "Mailpit no recibió el email de activación"
+    assert "Activa tu cuenta" in messages[0]["Subject"]
+    _, _, raw = get(f"{MAILPIT_URL}/api/v1/message/{messages[0]['ID']}")
+    assert "http://localhost:18080/activar/" in json.loads(raw)["Text"]
 
 
 def test_la_academia_viene_cargada_al_arrancar():

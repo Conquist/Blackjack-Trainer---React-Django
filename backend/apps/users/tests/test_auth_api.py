@@ -64,12 +64,13 @@ class TestRegistro:
         assert movimientos[0].amount == Decimal("1000.00")
         assert movimientos[0].balance_after == Decimal("1000.00")
 
-    def test_registro_inicia_sesion(self, client):
-        client.post(REGISTER, register_payload(), format="json")
+    def test_registro_no_inicia_sesion(self, client):
+        # Cambio de requisito (sprint 2, fase 3): hay que activar la cuenta por email antes
+        # de entrar. La activación se prueba en test_activation_api.py.
+        r = client.post(REGISTER, register_payload(), format="json")
 
-        r = client.get(ME)
-        assert r.status_code == 200
-        assert r.json()["username"] == "contador21"
+        assert r.status_code == 201
+        assert client.get(ME).status_code == 401
 
     def test_la_respuesta_no_incluye_la_contrasena(self, client):
         r = client.post(REGISTER, register_payload(), format="json")
