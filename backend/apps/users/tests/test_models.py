@@ -47,6 +47,11 @@ class TestUser:
         make_user(email="ana@example.com")
         assert_integrity_error(lambda: make_user(email="ANA@Example.com"))
 
+    def test_la_unicidad_del_email_no_lleva_condicion(self):
+        # MySQL no admite índices únicos parciales: Django ignoraría uno con condición.
+        constraint = next(c for c in User._meta.constraints if c.name == "users_user_email_ci_unique")
+        assert constraint.condition is None
+
 
 class TestBalanceTransaction:
     def test_movimiento_valido_se_guarda_con_fecha(self, user):

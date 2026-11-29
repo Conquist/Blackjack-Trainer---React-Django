@@ -1,5 +1,6 @@
 """Integración con Docker: levanta docker-compose.yml real y comprueba healthcheck, frontend,
-migraciones al arrancar y persistencia de SQLite en el volumen.
+MySQL (servicio db), migraciones al arrancar, persistencia en el volumen de MySQL y que la
+suite completa pasa contra MySQL.
 
 Lentos (build + varios arranques): se ejecutan aparte con `pytest -m docker`.
 Usan un proyecto y puertos propios para no tocar el stack de desarrollo."""
@@ -92,15 +93,57 @@ def test_healthcheck_responde_ok():
     assert json.loads(body)["status"] == "ok"
 
 
-def test_docker_marca_el_backend_como_healthy():
-    container = compose("ps", "-q", "backend").stdout.strip()
+def health_status(service):
+    container = compose("ps", "-q", service).stdout.strip()
     result = subprocess.run(
         ["docker", "inspect", "--format", "{{.State.Health.Status}}", container],
         capture_output=True,
         text=True,
         check=True,
     )
-    assert result.stdout.strip() == "healthy"
+    return result.stdout.strip()
+
+
+def compose_config():
+    return json.loads(compose("config", "--format", "json").stdout)
+
+
+def test_docker_marca_el_backend_como_healthy():
+    assert health_status("backend") == "healthy"
+
+
+def test_mysql_8_con_healthcheck_y_volumen_persistente():
+    db = compose_config()["services"]["db"]
+    assert db["image"].startswith("mysql:8")
+    assert "healthcheck" in db
+    assert any(v.get("target") == "/var/lib/mysql" and v.get("type") == "volume" for v in db["volumes"])
+    assert health_status("db") == "healthy"
+
+
+def test_el_backend_espera_a_que_mysql_este_sano():
+    depends = compose_config()["services"]["backend"]["depends_on"]
+    assert depends["db"]["condition"] == "service_healthy"
+
+
+def test_el_backend_usa_mysql_con_utf8mb4():
+    out = manage_shell(
+        "from django.db import connection; "
+        "c = connection.cursor(); c.execute('SELECT @@character_set_database'); "
+        "print('motor:', connection.vendor, 'charset:', c.fetchone()[0], connection.mysql_version >= (8,))"
+    )
+    assert "motor: mysql charset: utf8mb4 True" in out
+
+
+def test_las_migraciones_en_mysql_coinciden_con_las_del_disco():
+    out = manage_shell(
+        "from django.db import connection; "
+        "from django.db.migrations.loader import MigrationLoader; "
+        "c = connection.cursor(); c.execute('SELECT app, name FROM django_migrations'); "
+        "aplicadas = set(c.fetchall()); "
+        "en_disco = set(MigrationLoader(None, ignore_no_migrations=True).disk_migrations); "
+        "print('iguales:', aplicadas == en_disco, len(en_disco))"
+    )
+    assert "iguales: True" in out
 
 
 @pytest.mark.parametrize("path", ["/", "/entrenar"])
@@ -136,6 +179,14 @@ def test_datos_persisten_tras_recrear_los_contenedores():
     compose("down")
     compose("up", "-d", "--wait")
     assert usuario_existe("tras_recrear")
+
+
+def test_la_suite_completa_pasa_contra_mysql():
+    # Contenedor de tests (perfil "test") contra el mismo servicio db; Django crea test_<bd>.
+    result = compose("--profile", "test", "run", "--rm", "--build", "backend-tests", check=False, timeout=1800)
+    assert result.returncode == 0, result.stdout[-5000:] + result.stderr[-3000:]
+    assert " passed" in result.stdout
+    assert "failed" not in result.stdout.splitlines()[-1]
 
 
 def test_la_academia_viene_cargada_al_arrancar():
