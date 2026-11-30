@@ -46,8 +46,8 @@ class User(AbstractUser):
                 condition=Q(experience_level__in=ExperienceLevel.values),
                 name="users_user_experience_level_valid",
             ),
-            # Email único sin distinguir mayúsculas. Sin condición porque MySQL no admite
-            # índices únicos parciales: solo puede haber un usuario con el email vacío.
+            # Email único sin distinguir mayúsculas. Sin condición (viene de cuando la BD era
+            # MySQL, que no admite índices parciales): solo un usuario puede tener el email vacío.
             models.UniqueConstraint(Lower("email"), name="users_user_email_ci_unique"),
         ]
 

@@ -89,7 +89,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-# SQLite por defecto (desarrollo y tests locales); MySQL con DJANGO_DB_ENGINE=mysql (Docker).
+# SQLite por defecto (desarrollo y tests locales); PostgreSQL con DJANGO_DB_ENGINE=postgres (Docker).
 DB_ENGINE = os.environ.get("DJANGO_DB_ENGINE", "sqlite")
 
 if DB_ENGINE == "sqlite":
@@ -99,30 +99,24 @@ if DB_ENGINE == "sqlite":
             "NAME": os.environ.get("DJANGO_DB_PATH", BASE_DIR / "db.sqlite3"),
         }
     }
-elif DB_ENGINE == "mysql":
+elif DB_ENGINE == "postgres":
     DATABASES = {
         "default": {
-            "ENGINE": "django.db.backends.mysql",
+            "ENGINE": "django.db.backends.postgresql",
             "NAME": os.environ.get("DJANGO_DB_NAME", "blackjack"),
             "USER": os.environ.get("DJANGO_DB_USER", "blackjack"),
             "PASSWORD": os.environ.get("DJANGO_DB_PASSWORD", ""),
             "HOST": os.environ.get("DJANGO_DB_HOST", "db"),
-            "PORT": os.environ.get("DJANGO_DB_PORT", "3306"),
-            "OPTIONS": {
-                "charset": "utf8mb4",
-                "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
-            },
-            # La BD de tests que crea Django (test_<NAME>) con el mismo juego de caracteres.
-            "TEST": {"CHARSET": "utf8mb4", "COLLATION": "utf8mb4_0900_ai_ci"},
+            "PORT": os.environ.get("DJANGO_DB_PORT", "5432"),
         }
     }
 else:
-    raise ImproperlyConfigured(f"DJANGO_DB_ENGINE debe ser 'sqlite' o 'mysql', no {DB_ENGINE!r}.")
+    raise ImproperlyConfigured(f"DJANGO_DB_ENGINE debe ser 'sqlite' o 'postgres', no {DB_ENGINE!r}.")
 
 
 # En producción (DEBUG=False) no se arranca con secretos inseguros. En desarrollo no se comprueba.
 # Valores de plantilla o de desarrollo conocidos: la de settings, la de .env.example y
-# docker-compose.yml, y la contraseña de MySQL por defecto de docker-compose.yml.
+# docker-compose.yml, y la contraseña de PostgreSQL por defecto de docker-compose.yml.
 INSECURE_SECRET_KEYS = {DEV_SECRET_KEY, "cambia-esto-en-produccion"}
 INSECURE_DB_PASSWORDS = {"", "blackjack-dev"}
 SECRET_KEY_MIN_LENGTH = 50
@@ -137,8 +131,8 @@ def check_production_secrets():
         )
     if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
         errors.append("DJANGO_ALLOWED_HOSTS: indica los dominios de la app, sin '*'.")
-    if DB_ENGINE == "mysql" and DATABASES["default"]["PASSWORD"] in INSECURE_DB_PASSWORDS:
-        errors.append("DJANGO_DB_PASSWORD: la contraseña de MySQL no puede estar vacía ni ser la de desarrollo.")
+    if DB_ENGINE == "postgres" and DATABASES["default"]["PASSWORD"] in INSECURE_DB_PASSWORDS:
+        errors.append("DJANGO_DB_PASSWORD: la contraseña de PostgreSQL no puede estar vacía ni ser la de desarrollo.")
     if errors:
         raise ImproperlyConfigured("Configuración insegura con DEBUG=False:\n- " + "\n- ".join(errors))
 

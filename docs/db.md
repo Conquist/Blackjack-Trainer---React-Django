@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Base de datos MySQL 8 (utf8mb4) en Docker y SQLite en el desarrollo local sin Docker (`DJANGO_DB_ENGINE`), gestionadas con el ORM de Django. El SQL de creación de tablas está en [schema.sql](schema.sql), en el dialecto de SQLite, generado con `python manage.py export_schema` (que usa `sqlmigrate`). Un test falla si el archivo no está al día (solo se compara cuando la suite corre sobre SQLite).
+Base de datos PostgreSQL 18 (UTF-8) en Docker y SQLite en el desarrollo local sin Docker (`DJANGO_DB_ENGINE`), gestionadas con el ORM de Django. El SQL de creación de tablas está en [schema.sql](schema.sql), en el dialecto de SQLite, generado con `python manage.py export_schema` (que usa `sqlmigrate`). Un test falla si el archivo no está al día (solo se compara cuando la suite corre sobre SQLite).
 
 ## Diagrama ER
 
@@ -126,9 +126,9 @@ erDiagram
 
 ## Decisiones
 
-- **Email único sin condición.** El índice único es sobre `LOWER(email)` sin `condition`, porque MySQL no admite índices únicos parciales (Django ignoraría el anterior, que excluía el email vacío). Solo puede haber un usuario con el email vacío (p. ej. un superusuario creado a mano). Migración `users.0003`.
+- **Email único sin condición.** El índice único es sobre `LOWER(email)` sin `condition`. Se decidió cuando la BD era MySQL, que no admite índices únicos parciales (Django ignoraba el anterior, que excluía el email vacío), y se mantiene con PostgreSQL. Solo puede haber un usuario con el email vacío (p. ej. un superusuario creado a mano). Migración `users.0003`.
 - **Cuentas sin activar.** El registro crea el usuario con `is_active = false` (el campo de Django) y lo activa el enlace del email. Los tokens de activación (`apps/users/tokens.py`, `TimestampSigner`, 24 h) y de recuperación de contraseña (`PasswordResetTokenGenerator` de Django, 1 h) no se guardan en la BD: van firmados y dejan de valer solos (la cuenta ya activa, o la contraseña ya cambiada).
-- **Restricciones en MySQL.** En modo estricto, MySQL rechaza un número fuera de rango en una columna `UNSIGNED` o un texto demasiado largo con `DataError` antes de llegar al `CHECK`; SQLite da `IntegrityError`. Los tests de modelos aceptan las dos.
+- **Restricciones en PostgreSQL.** Un `CHECK` incumplido da `IntegrityError` en las dos BD, pero PostgreSQL rechaza antes un texto más largo que su `varchar(n)` con `DataError` (SQLite no limita la longitud). Los tests de modelos aceptan las dos. PostgreSQL, como SQLite, distingue mayúsculas al comparar texto (`iexact` y `Lower()` lo resuelven en las dos).
 - **Un usuario, un saldo.** `User.virtual_balance` es el saldo actual y nunca baja de 0. `BalanceTransaction` es el historial de movimientos; cada uno guarda el saldo resultante para poder auditarlo. Todo es virtual: no hay dinero real.
 - **Las reglas se copian en cada partida.** `GameSession` guarda sus reglas (los valores por defecto salen de `apps/game/rules.py`), porque la jugada correcta y los pagos dependen de ellas. La rendición tiene tres modos (`apps/game/rules.py`, con un `CheckConstraint`): `none` (sin rendición: ni se ofrece ni sale el botón), `early` (temprana, por defecto: con las dos primeras cartas antes de que la banca mire la carta oculta; recupera la mitad aunque la banca tenga blackjack) y `late` (tardía: solo después de que la banca mire; con su blackjack la ronda ya ha terminado y se pierde la apuesta entera). Nunca tras pedir, doblar o dividir. Hasta la migración `game.0003` era un booleano: `true` pasó a `early` y `false` a `none` (igual en los ajustes de las tandas de estrategia, `training.0002`).
 - **Cartas en JSON.** Zapato, cartas de la banca y de cada mano son listas JSON de códigos (`"AS"`, `"10H"`: valor y palo S/H/D/C). Solo las lee el motor de juego y no se consultan con SQL.

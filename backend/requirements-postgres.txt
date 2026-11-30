@@ -1,3 +1,4 @@
 -r requirements.txt
-# Driver de MySQL (Docker). En local no hace falta: sin DJANGO_DB_ENGINE=mysql se usa SQLite.
-mysqlclient==2.3.2
+# Driver de PostgreSQL (Docker). En local no hace falta: sin DJANGO_DB_ENGINE=postgres se usa SQLite.
+# La versión binary trae libpq dentro de la rueda: no hay que compilar nada ni instalar paquetes del sistema.
+psycopg[binary]==3.3.9

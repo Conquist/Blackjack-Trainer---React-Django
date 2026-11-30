@@ -15,7 +15,7 @@ Los usuarios (con su saldo virtual) viven en `apps/users`.
 
 - **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v4 + React Router
 - **Backend:** Django 6 + Django REST Framework + django-cors-headers
-- **Base de datos:** MySQL 8 en Docker (driver `mysqlclient`, utf8mb4); SQLite en el desarrollo local sin Docker
+- **Base de datos:** PostgreSQL 18 en Docker (driver `psycopg` 3, UTF-8); SQLite en el desarrollo local sin Docker
 - **Contenedores:** Docker + Docker Compose (gunicorn + whitenoise en el backend, nginx en el frontend)
 - **Control de versiones:** Git
 
@@ -23,7 +23,7 @@ Los usuarios (con su saldo virtual) viven en `apps/users`.
 
 ```
 blackjack-trainer/
-├── docker-compose.yml        # Servicios db (MySQL), backend y frontend + volumen de MySQL
+├── docker-compose.yml        # Servicios db (PostgreSQL), backend y frontend + volumen de PostgreSQL
 ├── .env.example              # Variables de docker-compose (copiar a .env)
 ├── docs/
 │   ├── maqueta/              # Referencia visual obligatoria (HTML y capturas)
@@ -69,7 +69,7 @@ Solo necesitas Docker Desktop (o Docker Engine con Compose v2). Desde la raíz d
 
 ```bash
 cp .env.example .env             # opcional en desarrollo: cambia las contraseñas
-docker compose up --build -d     # construye y arranca MySQL, backend y frontend
+docker compose up --build -d     # construye y arranca PostgreSQL, backend y frontend
 ```
 
 - App: http://localhost:8080
@@ -78,7 +78,7 @@ docker compose up --build -d     # construye y arranca MySQL, backend y frontend
 
 Cómo funciona:
 
-- **MySQL 8:** el servicio `db` (`mysql:8.4`, utf8mb4) guarda los datos en el volumen `mysql_data`. Tiene healthcheck y el backend no arranca hasta que la BD está `healthy`. Las credenciales salen de `.env` (`MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`); sin `.env` se usan valores de desarrollo. El puerto 3306 no se publica: para entrar, `docker compose exec db mysql -ublackjack -p blackjack`.
+- **PostgreSQL 18:** el servicio `db` (`postgres:18`, UTF-8) guarda los datos en el volumen `postgres_data` (montado en `/var/lib/postgresql`, como pide la imagen 18). Tiene healthcheck (`pg_isready`) y el backend no arranca hasta que la BD está `healthy`. Las credenciales salen de `.env` (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`); sin `.env` se usan valores de desarrollo. El usuario de la app es el dueño de la BD y puede crear la de tests. El puerto 5432 no se publica: para entrar, `docker compose exec db psql -U blackjack blackjack`.
 - **Migraciones al arrancar:** el entrypoint del backend ejecuta `migrate` antes de lanzar gunicorn. Si la migración falla, el contenedor no arranca.
 - **Datos persistentes:** sobreviven a `restart`, a `down` y a reconstruir las imágenes. Solo `docker compose down -v` borra el volumen.
 - **Healthcheck:** Docker llama a `/api/health/` cada 5 s y el frontend no arranca hasta que el backend está `healthy` (lo ves con `docker compose ps`).
@@ -90,7 +90,7 @@ docker compose logs -f backend                          # logs de gunicorn
 docker compose exec backend python manage.py createsuperuser
 docker compose down                                     # para (conserva los datos)
 docker compose down -v                                  # para y borra la BD
-docker compose --profile test run --rm --build backend-tests   # suite del backend contra MySQL
+docker compose --profile test run --rm --build backend-tests   # suite del backend contra PostgreSQL
 ```
 
 Si los puertos 8000 u 8080 están ocupados: `BACKEND_PORT=9000 FRONTEND_PORT=9080 docker compose up -d`. Este compose es para desarrollo (DEBUG=1, Mailpit, todos los puertos publicados). Para un servidor, mira [Despliegue en producción](#despliegue-en-producción).
@@ -105,43 +105,43 @@ Al registrarse, la cuenta queda inactiva hasta abrir el enlace del email (caduca
 
 Las cuentas creadas antes de este cambio siguen activas. Para activar una a mano: `docker compose exec backend python manage.py shell -c "from apps.users.models import User; User.objects.filter(username='NOMBRE').update(is_active=True)"`.
 
-### Migrar los datos de SQLite a MySQL
+### Migrar los datos de MySQL a PostgreSQL
 
-Hasta esta versión la BD de Docker era SQLite, en el volumen `<proyecto>_sqlite_data` (p. ej. `blackjack-trainer_sqlite_data`). Para llevar esos datos (o los de `backend/db.sqlite3`) a MySQL:
+Hasta esta versión la BD de Docker era MySQL, en el volumen `<proyecto>_mysql_data` (p. ej. `blackjack-trainer_mysql_data`). Los datos se pasan a PostgreSQL con `dumpdata`/`loaddata` de Django:
 
 ```bash
-# 1. Exportar desde SQLite. Con la BD local (backend/db.sqlite3):
-cd backend && DJANGO_DB_ENGINE=sqlite .venv/bin/python manage.py dumpdata \
+# 1. Exportar con el stack antiguo (MySQL) todavía en marcha, ANTES de reconstruir con este código.
+#    Si ya has actualizado el código, levanta el antiguo desde el último commit con MySQL:
+#      git worktree add ../bjt-mysql 033297f && cp .env ../bjt-mysql/ && (cd ../bjt-mysql && docker compose -p blackjack-trainer up -d)
+#    y ejecuta los pasos 1 y 2 desde ../bjt-mysql.
+docker compose exec backend python manage.py dumpdata \
   --natural-foreign --natural-primary \
   -e contenttypes -e auth.permission -e admin.logentry -e sessions -e academy \
-  --indent 2 -o ../datos.json && cd ..
-#    O desde el volumen antiguo de Docker (imagen ya construida con este código):
-docker compose build backend
-docker run --rm -v blackjack-trainer_sqlite_data:/data -v "$PWD":/out \
-  -e DJANGO_DB_ENGINE=sqlite -e DJANGO_DB_PATH=/data/db.sqlite3 --entrypoint python \
-  blackjack-trainer-backend manage.py dumpdata \
-  --natural-foreign --natural-primary -e contenttypes -e auth.permission -e admin.logentry -e sessions -e academy \
-  --indent 2 -o /out/datos.json
+  --indent 2 -o /tmp/datos.json
+docker compose cp backend:/tmp/datos.json datos.json
 
-# 2. Arrancar MySQL y el backend (el entrypoint crea las tablas y carga la academia)
+# 2. Parar el stack antiguo (sin -v: el volumen de MySQL se queda como copia de seguridad)
+docker compose down
+
+# 3. Arrancar PostgreSQL y el backend (el entrypoint crea las tablas y carga la academia)
 docker compose up --build -d
 
-# 3. Cargar los datos en MySQL
+# 4. Cargar los datos en PostgreSQL
 docker compose cp datos.json backend:/tmp/datos.json
 docker compose exec backend python manage.py loaddata /tmp/datos.json
 ```
 
-La academia se queda fuera del volcado (`-e academy`): el entrypoint ya la carga con `seed_academy` y ningún otro dato apunta a ella. Probado con una copia de los datos reales: usuarios, movimientos, rondas e intentos llegan completos. Si aparece un error de email duplicado, revisa que no haya dos usuarios con el email vacío (MySQL no admite índices únicos parciales y ahora solo se permite uno). Comprueba el resultado con `docker compose exec backend python manage.py shell -c "from apps.users.models import User; print(User.objects.count())"` y borra `datos.json` cuando acabes (lleva los hashes de las contraseñas). El volumen viejo se elimina con `docker volume rm blackjack-trainer_sqlite_data`.
+La academia se queda fuera del volcado (`-e academy`): el entrypoint ya la carga con `seed_academy` y ningún otro dato apunta a ella. `loaddata` ajusta las secuencias de PostgreSQL, así que los ids nuevos siguen tras los importados. Comprueba el resultado con `docker compose exec backend python manage.py shell -c "from apps.users.models import User; print(User.objects.count())"` y borra `datos.json` cuando acabes (lleva los hashes de las contraseñas). Cuando todo esté bien, el volumen viejo se elimina con `docker volume rm blackjack-trainer_mysql_data` (y `git worktree remove ../bjt-mysql` si lo usaste). Si vienes de la versión con SQLite, exporta igual desde `backend/db.sqlite3` (`DJANGO_DB_ENGINE=sqlite .venv/bin/python manage.py dumpdata ...` con las mismas opciones) y sigue desde el paso 3.
 
 ## Despliegue en producción
 
 En producción se usa `docker-compose.yml` con el override `docker-compose.prod.yml`. Respecto al de desarrollo cambia esto:
 
 - **Sin Mailpit.** El correo sale por un SMTP real y el backend no depende de Mailpit.
-- **Solo se publica nginx, y solo en `127.0.0.1:8080`.** El backend y MySQL no publican ningún puerto: solo se llega a ellos por la red interna de Docker. Delante tiene que ir un proxy con TLS (Caddy, nginx del servidor, Traefik...) que reenvíe a `127.0.0.1:8080` y mande `X-Forwarded-Proto: https`.
+- **Solo se publica nginx, y solo en `127.0.0.1:8080`.** El backend y PostgreSQL no publican ningún puerto: solo se llega a ellos por la red interna de Docker. Delante tiene que ir un proxy con TLS (Caddy, nginx del servidor, Traefik...) que reenvíe a `127.0.0.1:8080` y mande `X-Forwarded-Proto: https`.
 - **DEBUG=0 y cookies `Secure`, fijos.**
 - **Variables obligatorias.** Si falta alguna o está vacía, `docker compose` no arranca y dice cuál es.
-- **Secretos comprobados.** Con DEBUG=0, Django no arranca si la `DJANGO_SECRET_KEY` está vacía, es la de desarrollo o la de la plantilla (`cambia-esto-en-produccion`) o tiene menos de 50 caracteres. Tampoco si `DJANGO_ALLOWED_HOSTS` está vacío o lleva `*`, ni si la contraseña de MySQL está vacía o es la de desarrollo (`blackjack-dev`).
+- **Secretos comprobados.** Con DEBUG=0, Django no arranca si la `DJANGO_SECRET_KEY` está vacía, es la de desarrollo o la de la plantilla (`cambia-esto-en-produccion`) o tiene menos de 50 caracteres. Tampoco si `DJANGO_ALLOWED_HOSTS` está vacío o lleva `*`, ni si la contraseña de PostgreSQL está vacía o es la de desarrollo (`blackjack-dev`).
 
 ### 1. Generar la SECRET_KEY
 
@@ -149,7 +149,7 @@ En producción se usa `docker-compose.yml` con el override `docker-compose.prod.
 python3 -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-Da 86 caracteres sin `$`. No uses claves con `$`, porque docker compose lo interpreta como una variable dentro de `.env`. Genera también así las contraseñas de MySQL.
+Da 86 caracteres sin `$`. No uses claves con `$`, porque docker compose lo interpreta como una variable dentro de `.env`. Genera también así la contraseña de PostgreSQL.
 
 ### 2. Rellenar el `.env`
 
@@ -160,12 +160,11 @@ Copia `.env.example` a `.env` en el servidor (no se sube al repo) y rellena:
 | `DJANGO_SECRET_KEY` | La clave generada en el paso 1 (obligatoria) |
 | `DJANGO_ALLOWED_HOSTS` | El dominio público, p. ej. `tudominio.com` (obligatoria) |
 | `CSRF_TRUSTED_ORIGINS` | El origen público con https, p. ej. `https://tudominio.com` (obligatoria) |
-| `MYSQL_PASSWORD` | Contraseña de MySQL de la app (obligatoria) |
-| `MYSQL_ROOT_PASSWORD` | Contraseña de root de MySQL (obligatoria) |
+| `POSTGRES_PASSWORD` | Contraseña de PostgreSQL de la app (obligatoria) |
 | `FRONTEND_URL` | `https://tudominio.com`: los enlaces de los emails de activación y recuperación |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | El SMTP real. Sin él, los emails de activación no salen |
 
-`MYSQL_PASSWORD` y `MYSQL_ROOT_PASSWORD` solo se aplican la primera vez que MySQL crea el volumen `mysql_data`. Si después las cambias en `.env`, cámbialas también dentro de MySQL.
+`POSTGRES_PASSWORD` solo se aplica la primera vez que PostgreSQL crea el volumen `postgres_data`. Si después la cambias en `.env`, cámbiala también dentro de la BD (`ALTER USER blackjack PASSWORD '...'` con `docker compose exec db psql -U blackjack blackjack`).
 
 ### 3. Arrancar
 
@@ -272,7 +271,7 @@ Si cambias un modelo: `python manage.py makemigrations`, `python manage.py migra
 
 Los valores por defecto sirven para desarrollo local. Para cambiarlos:
 
-- **Docker:** variables de `.env` en la raíz (plantilla en `.env.example`): contraseñas de MySQL, puertos y SMTP.
+- **Docker:** variables de `.env` en la raíz (plantilla en `.env.example`): contraseña de PostgreSQL, puertos y SMTP.
 - **Backend sin Docker:** variables de entorno descritas en `backend/.env.example` (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `DJANGO_DB_ENGINE` y `DJANGO_DB_*`, `DJANGO_EMAIL_BACKEND` y `EMAIL_*`, `FRONTEND_URL`).
 - **Frontend:** por defecto llama a `/api` en el mismo origen (el proxy de Vite lo lleva a `http://localhost:8000`), así la cookie de sesión y el CSRF funcionan igual que en Docker. Solo si necesitas otra URL, copia `frontend/.env.example` a `frontend/.env` y ajusta `VITE_API_URL`.
 
@@ -281,7 +280,7 @@ Los valores por defecto sirven para desarrollo local. Para cambiarlos:
 ```bash
 # Backend
 .venv/bin/pytest                 # tests (pytest + pytest-django), sin los de Docker
-.venv/bin/pytest -m docker       # integración con Docker (~3 min: build, MySQL, Mailpit, persistencia y la suite contra MySQL)
+.venv/bin/pytest -m docker       # integración con Docker (~3 min: build, PostgreSQL, Mailpit, persistencia y la suite contra PostgreSQL)
 python manage.py export_schema   # regenera docs/schema.sql tras migrar
 python manage.py seed_academy    # carga o actualiza la academia y retira lo que ya no está (Docker lo hace al arrancar)
 python manage.py makemigrations  # tras cambiar modelos
