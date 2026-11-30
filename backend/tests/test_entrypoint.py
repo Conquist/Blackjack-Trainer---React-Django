@@ -18,7 +18,7 @@ ENTRYPOINT = BACKEND_DIR / "docker" / "entrypoint.sh"
 def run_entrypoint(db_path, *command, cwd):
     env = os.environ.copy()
     # Estos tests prueban el script sobre una BD SQLite temporal, también cuando la suite
-    # se ejecuta contra MySQL (DJANGO_DB_ENGINE=mysql en el entorno).
+    # se ejecuta contra PostgreSQL (DJANGO_DB_ENGINE=postgres en el entorno).
     env["DJANGO_DB_ENGINE"] = "sqlite"
     env["DJANGO_DB_PATH"] = str(db_path)
     # El script llama a `python`: que sea el mismo intérprete del venv que ejecuta los tests.

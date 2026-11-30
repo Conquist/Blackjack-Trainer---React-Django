@@ -1,4 +1,4 @@
-"""La base de datos se elige con variables de entorno: MySQL (Docker) o SQLite (local).
+"""La base de datos se elige con variables de entorno: PostgreSQL (Docker) o SQLite (local).
 
 Se importa config.settings en un subproceso limpio para que las variables no se filtren
 a la configuración de los propios tests."""
@@ -8,6 +8,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 DB_VARS = (
@@ -34,13 +36,13 @@ def load_databases(**env_vars):
     return json.loads(result.stdout)
 
 
-MYSQL_ENV = {
-    "DJANGO_DB_ENGINE": "mysql",
+POSTGRES_ENV = {
+    "DJANGO_DB_ENGINE": "postgres",
     "DJANGO_DB_NAME": "blackjack",
     "DJANGO_DB_USER": "bjt",
     "DJANGO_DB_PASSWORD": "secreto",
     "DJANGO_DB_HOST": "db",
-    "DJANGO_DB_PORT": "3306",
+    "DJANGO_DB_PORT": "5432",
 }
 
 
@@ -56,34 +58,28 @@ def test_sqlite_respeta_la_ruta_de_django_db_path(tmp_path):
     assert db["NAME"] == str(tmp_path / "otra.sqlite3")
 
 
-def test_mysql_toma_la_conexion_de_las_variables():
-    db = load_databases(**MYSQL_ENV)
-    assert db["ENGINE"] == "django.db.backends.mysql"
+def test_postgres_toma_la_conexion_de_las_variables():
+    db = load_databases(**POSTGRES_ENV)
+    assert db["ENGINE"] == "django.db.backends.postgresql"
     assert (db["NAME"], db["USER"], db["PASSWORD"], db["HOST"], db["PORT"]) == (
         "blackjack",
         "bjt",
         "secreto",
         "db",
-        "3306",
+        "5432",
     )
 
 
-def test_mysql_usa_utf8mb4_tambien_en_la_bd_de_tests():
-    db = load_databases(**MYSQL_ENV)
-    assert db["OPTIONS"]["charset"] == "utf8mb4"
-    assert "STRICT_TRANS_TABLES" in db["OPTIONS"]["init_command"]
-    assert db["TEST"]["CHARSET"] == "utf8mb4"
-    assert db["TEST"]["COLLATION"].startswith("utf8mb4_")
+def test_postgres_puerto_por_defecto():
+    env = {k: v for k, v in POSTGRES_ENV.items() if k != "DJANGO_DB_PORT"}
+    assert load_databases(**env)["PORT"] == "5432"
 
 
-def test_mysql_puerto_por_defecto():
-    env = {k: v for k, v in MYSQL_ENV.items() if k != "DJANGO_DB_PORT"}
-    assert load_databases(**env)["PORT"] == "3306"
-
-
-def test_motor_desconocido_falla_al_arrancar():
+@pytest.mark.parametrize("motor", ["mysql", "oracle"])
+def test_motor_desconocido_falla_al_arrancar(motor):
+    # MySQL ya no se admite: la BD de Docker es PostgreSQL.
     env = {k: v for k, v in os.environ.items() if k not in DB_VARS}
-    env["DJANGO_DB_ENGINE"] = "postgres"
+    env["DJANGO_DB_ENGINE"] = motor
     result = subprocess.run(
         [sys.executable, "-c", "from config import settings"],
         cwd=BACKEND_DIR,
@@ -97,6 +93,7 @@ def test_motor_desconocido_falla_al_arrancar():
 
 def test_env_example_documenta_las_variables_sin_secretos_reales():
     example = (BACKEND_DIR.parent / ".env.example").read_text(encoding="utf-8")
-    for var in ("DJANGO_DB_ENGINE", "DJANGO_DB_NAME", "DJANGO_DB_USER", "DJANGO_DB_PASSWORD", "MYSQL_ROOT_PASSWORD"):
+    for var in ("DJANGO_DB_ENGINE", "DJANGO_DB_NAME", "DJANGO_DB_USER", "DJANGO_DB_PASSWORD", "POSTGRES_PASSWORD"):
         assert f"{var}=" in example, var
+    assert "MYSQL_" not in example
     assert ".env" in (BACKEND_DIR.parent / ".gitignore").read_text(encoding="utf-8").split()

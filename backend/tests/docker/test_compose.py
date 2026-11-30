@@ -1,6 +1,6 @@
 """Integración con Docker: levanta docker-compose.yml real y comprueba healthcheck, frontend,
-MySQL (servicio db), migraciones al arrancar, persistencia en el volumen de MySQL y que la
-suite completa pasa contra MySQL.
+PostgreSQL (servicio db), migraciones al arrancar, persistencia en el volumen de PostgreSQL y
+que la suite completa pasa contra PostgreSQL.
 
 Lentos (build + varios arranques): se ejecutan aparte con `pytest -m docker`.
 Usan un proyecto y puertos propios para no tocar el stack de desarrollo."""
@@ -114,29 +114,30 @@ def test_docker_marca_el_backend_como_healthy():
     assert health_status("backend") == "healthy"
 
 
-def test_mysql_8_con_healthcheck_y_volumen_persistente():
+def test_postgres_18_con_healthcheck_y_volumen_persistente():
     db = compose_config()["services"]["db"]
-    assert db["image"].startswith("mysql:8")
+    assert db["image"].startswith("postgres:18")
     assert "healthcheck" in db
-    assert any(v.get("target") == "/var/lib/mysql" and v.get("type") == "volume" for v in db["volumes"])
+    # Desde la imagen 18 los datos van en /var/lib/postgresql/<versión>/docker.
+    assert any(v.get("target") == "/var/lib/postgresql" and v.get("type") == "volume" for v in db["volumes"])
     assert health_status("db") == "healthy"
 
 
-def test_el_backend_espera_a_que_mysql_este_sano():
+def test_el_backend_espera_a_que_postgres_este_sano():
     depends = compose_config()["services"]["backend"]["depends_on"]
     assert depends["db"]["condition"] == "service_healthy"
 
 
-def test_el_backend_usa_mysql_con_utf8mb4():
+def test_el_backend_usa_postgres_con_utf8():
     out = manage_shell(
         "from django.db import connection; "
-        "c = connection.cursor(); c.execute('SELECT @@character_set_database'); "
-        "print('motor:', connection.vendor, 'charset:', c.fetchone()[0], connection.mysql_version >= (8,))"
+        "c = connection.cursor(); c.execute('SHOW server_encoding'); "
+        "print('motor:', connection.vendor, 'encoding:', c.fetchone()[0], connection.pg_version >= 180000)"
     )
-    assert "motor: mysql charset: utf8mb4 True" in out
+    assert "motor: postgresql encoding: UTF8 True" in out
 
 
-def test_las_migraciones_en_mysql_coinciden_con_las_del_disco():
+def test_las_migraciones_en_postgres_coinciden_con_las_del_disco():
     out = manage_shell(
         "from django.db import connection; "
         "from django.db.migrations.loader import MigrationLoader; "
@@ -183,7 +184,7 @@ def test_datos_persisten_tras_recrear_los_contenedores():
     assert usuario_existe("tras_recrear")
 
 
-def test_la_suite_completa_pasa_contra_mysql():
+def test_la_suite_completa_pasa_contra_postgres():
     # Contenedor de tests (perfil "test") contra el mismo servicio db; Django crea test_<bd>.
     result = compose("--profile", "test", "run", "--rm", "--build", "backend-tests", check=False, timeout=1800)
     assert result.returncode == 0, result.stdout[-5000:] + result.stderr[-3000:]

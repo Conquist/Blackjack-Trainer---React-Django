@@ -78,7 +78,7 @@ class TestReglasEnLaApi:
     def test_la_bd_no_admite_otro_modo(self, user):
         from django.db import DataError, IntegrityError, transaction
 
-        # MySQL (modo estricto) lo rechaza por largo con DataError; SQLite, por el CHECK.
+        # PostgreSQL lo rechaza por largo con DataError; SQLite, por el CHECK.
         with pytest.raises((IntegrityError, DataError)), transaction.atomic():
             GameSession.objects.create(user=user, surrender="a veces")
 

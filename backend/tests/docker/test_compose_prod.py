@@ -21,15 +21,13 @@ DEV = [ROOT / "docker-compose.yml"]
 PROD = [ROOT / "docker-compose.yml", ROOT / "docker-compose.prod.yml"]
 OBLIGATORIAS = (
     "DJANGO_SECRET_KEY",
-    "MYSQL_PASSWORD",
-    "MYSQL_ROOT_PASSWORD",
+    "POSTGRES_PASSWORD",
     "DJANGO_ALLOWED_HOSTS",
     "CSRF_TRUSTED_ORIGINS",
 )
 VALORES_PROD = {
     "DJANGO_SECRET_KEY": "k3y-de-produccion-" + "x7Qp2LmZ9vR4tW8n" * 3,
-    "MYSQL_PASSWORD": "una-contrasena-de-produccion-segura",
-    "MYSQL_ROOT_PASSWORD": "otra-contrasena-de-root-segura",
+    "POSTGRES_PASSWORD": "una-contrasena-de-produccion-segura",
     "DJANGO_ALLOWED_HOSTS": "tudominio.com",
     "CSRF_TRUSTED_ORIGINS": "https://tudominio.com",
 }
@@ -47,7 +45,7 @@ def compose(files, env_file, *args, project="bjt-prod-config", check=False, time
     base = {
         k: v
         for k, v in os.environ.items()
-        if k not in OBLIGATORIAS and not k.startswith(("DJANGO_", "MYSQL_", "EMAIL_", "COMPOSE_"))
+        if k not in OBLIGATORIAS and not k.startswith(("DJANGO_", "POSTGRES_", "EMAIL_", "COMPOSE_"))
         and k not in ("BACKEND_PORT", "FRONTEND_PORT", "MAILPIT_PORT", "FRONTEND_URL", "DEFAULT_FROM_EMAIL")
     }
     base.update(env_vars)
@@ -113,10 +111,9 @@ def test_las_variables_obligatorias_llegan_a_los_servicios(prod):
     assert backend["DJANGO_SECRET_KEY"] == VALORES_PROD["DJANGO_SECRET_KEY"]
     assert backend["DJANGO_ALLOWED_HOSTS"] == VALORES_PROD["DJANGO_ALLOWED_HOSTS"]
     assert backend["CSRF_TRUSTED_ORIGINS"] == VALORES_PROD["CSRF_TRUSTED_ORIGINS"]
-    assert backend["DJANGO_DB_PASSWORD"] == VALORES_PROD["MYSQL_PASSWORD"]
+    assert backend["DJANGO_DB_PASSWORD"] == VALORES_PROD["POSTGRES_PASSWORD"]
     db = prod["db"]["environment"]
-    assert db["MYSQL_PASSWORD"] == VALORES_PROD["MYSQL_PASSWORD"]
-    assert db["MYSQL_ROOT_PASSWORD"] == VALORES_PROD["MYSQL_ROOT_PASSWORD"]
+    assert db["POSTGRES_PASSWORD"] == VALORES_PROD["POSTGRES_PASSWORD"]
 
 
 @pytest.mark.parametrize("variable", OBLIGATORIAS)
@@ -154,7 +151,9 @@ def test_el_compose_de_desarrollo_sigue_igual(dev):
     assert backend["DJANGO_SECURE_COOKIES"] == "0"
     assert backend["DJANGO_DB_PASSWORD"] == "blackjack-dev"
     assert backend["EMAIL_HOST"] == "mailpit"
-    assert dev["db"]["environment"]["MYSQL_ROOT_PASSWORD"] == "root-dev"
+    assert dev["db"]["environment"]["POSTGRES_PASSWORD"] == "blackjack-dev"
+    assert dev["db"]["environment"]["POSTGRES_USER"] == backend["DJANGO_DB_USER"] == "blackjack"
+    assert dev["db"]["environment"]["POSTGRES_DB"] == backend["DJANGO_DB_NAME"] == "blackjack"
 
 
 # --------------------------------------------------------------------- arranque real
@@ -183,7 +182,7 @@ def test_el_stack_de_produccion_arranca_y_solo_expone_nginx(env_file):
         assert "secure" in headers["Set-Cookie"].lower()
 
         # Ningún puerto del backend ni de la db en el host; mailpit no corre.
-        for servicio, puerto in (("backend", "8000"), ("db", "3306")):
+        for servicio, puerto in (("backend", "8000"), ("db", "5432")):
             publicado = compose(PROD, env_file, "port", servicio, puerto, project=project, **valores)
             assert publicado.stdout.strip() in ("", ":0"), f"{servicio} publica {publicado.stdout}"
         corriendo = compose(PROD, env_file, "ps", "--services", project=project, **valores).stdout.split()

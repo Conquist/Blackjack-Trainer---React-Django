@@ -31,10 +31,10 @@ PRODUCCION = {
     "DJANGO_DEBUG": "0",
     "DJANGO_SECRET_KEY": CLAVE_VALIDA,
     "DJANGO_ALLOWED_HOSTS": "tudominio.com",
-    "DJANGO_DB_ENGINE": "mysql",
+    "DJANGO_DB_ENGINE": "postgres",
     "DJANGO_DB_PASSWORD": "una-contrasena-de-produccion-segura",
 }
-# Contraseña por defecto de MySQL en docker-compose.yml (desarrollo).
+# Contraseña por defecto de PostgreSQL en docker-compose.yml (desarrollo).
 CONTRASENA_DEV = "blackjack-dev"
 
 
@@ -83,7 +83,7 @@ def test_produccion_con_valores_validos_arranca():
 
 
 def test_produccion_con_sqlite_no_pide_contrasena_de_bd():
-    # SQLite no tiene contraseña: la comprobación es solo para MySQL.
+    # SQLite no tiene contraseña: la comprobación es solo para PostgreSQL.
     conf = load(**produccion(DJANGO_DB_ENGINE=None, DJANGO_DB_PASSWORD=None))
     assert conf["debug"] is False
 
@@ -157,7 +157,7 @@ def test_en_desarrollo_no_cambia_nada():
         DJANGO_DEBUG="1",
         DJANGO_SECRET_KEY="cambia-esto-en-produccion",
         DJANGO_ALLOWED_HOSTS="*",
-        DJANGO_DB_ENGINE="mysql",
+        DJANGO_DB_ENGINE="postgres",
         DJANGO_DB_PASSWORD=CONTRASENA_DEV,
     )
     assert conf["key"] == "cambia-esto-en-produccion"

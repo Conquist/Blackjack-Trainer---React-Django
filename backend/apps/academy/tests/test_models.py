@@ -8,8 +8,8 @@ pytestmark = pytest.mark.django_db
 
 
 def assert_integrity_error(fn):
-    # SQLite da IntegrityError; el modo estricto de MySQL rechaza antes los valores fuera de
-    # rango o demasiado largos con DataError. En los dos casos la BD no guarda el dato.
+    # Un CHECK incumplido da IntegrityError; PostgreSQL rechaza antes un texto demasiado largo
+    # con DataError (SQLite no limita la longitud). En los dos casos la BD no guarda el dato.
     with pytest.raises((IntegrityError, DataError)), transaction.atomic():
         fn()
 
